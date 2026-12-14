@@ -1,3 +1,4 @@
+import {setupMail,attachPrint,mailStatus,restorePairing,sendPending,printSheet} from './print-mail.js?v=5'
 import {newSheet,stages,stageIndex,part,total,percentage,similar,setFlag,markError,paperID,printPages} from './paper.js?v=4'
 import {sync,mergeResults,deviceCode} from './sync.js?v=4'
 import {createSet,materialize} from './drills.js?v=4'
@@ -36,7 +37,7 @@ const done=()=>original.filter(t=>best(t.id)>=0).length
 const progress=(n,d)=>'<div class="track"><div style="width:'+100*n/d+'%"></div></div>'
 function page(name,active='home'){
  clearInterval(tick)
- currentPaper=null
+ currentPaper=null;printable=null
  if(modal.open)modal.close()
  document.title=(name?name+' | ':'')+'Maths Meadow'
  $('nav').innerHTML=[['home','Lessons','book'],['mock','Mock test','test'],['progress','My progress','chart']].map(([h,t,i])=>'<a href="#'+h+'" '+(active===h?'aria-current="page"':'')+'>'+icon(i)+t+'</a>').join('')
@@ -300,7 +301,7 @@ function myProgress(){
  (Object.values(state.sheets).length?'<h2>Open worksheets</h2><section class="panel history">'+Object.values(state.sheets).map(s=>'<a href="#sheet/'+s.topic+'">'+original[s.topic-1].title+'<b>Sheet '+paperID(s)+'</b></a>').join('')+'</section>':'')+
  cloudBox()+'<h2>Recent scores</h2><section class="panel history">'+(state.history.length?state.history.map(s=>'<a href="#result/'+s.finished+'"><span><b>'+nameOf(s)+'</b><small>'+new Date(s.finished).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+' · '+s.earned+'/'+s.total+' marks'+(s.selfMark?' · Self-marked'+(flags(s.selfMark).size?' · '+flags(s.selfMark).size+' to practise':''):'')+'</small></span><strong>'+s.pct+'%</strong></a>').join(''):'<div class="empty">'+icon('trophy',42)+'<h3>No scores yet</h3><p>Finish a practice set or a mock test to see your results.</p>'+go('Explore lessons','home','primary','book')+'</div>')+'</section><p class="footnote">Your 60 most recent scores are kept here. Select a score to see the answers.</p></div>'
 }
-let currentPaper=null
+let currentPaper=null,printable=null
 const sheetButton=(id,cls='secondary')=>go('Worksheet','sheet/'+id,cls,'sheet')
 const flagLabel=(kind,n,m)=>`<label class="${kind}"><input type="checkbox" data-flag="${kind}" value="${n}" ${m[kind].includes(n)?'checked':''}>${kind==='wrong'?'Incorrect':'Tricky'}</label>`
 const keyLine=q=>`<div class="keyLine"><b>Answer</b><strong>${formatAnswer(q)}</strong></div>`
@@ -322,7 +323,7 @@ function openPaper(topic){
  const s=state.sheets[topic]??=newSheet(topic,state.history)
  state.last=topic;save()
  page('Worksheet')
- currentPaper=s
+ currentPaper=printable=s
  const items=listFor(s),m=s.selfMark
  const show=btn('Show answers','showkey','primary','check')
  const print=btn('Print worksheet','print','secondary','print')
@@ -358,6 +359,7 @@ function openPaper(topic){
    <div class="tallyActions"><span id="selected"></span>${btn('Save score','savesheet','primary','check')}</div>
   </section>
  </div>${printPages(s,items)}`
+ mailStatus()
  setKey(!!s.revealed)
  updateTally()
 }
@@ -404,6 +406,7 @@ function saveSheet(){
  finish('practice',s)
 }
 function sheetResults(s){
+ printable=s
  const m=s.selfMark,items=listFor(s),count=flags(m).size
  const rows=items.map(q=>{
   const n=q.number,wrong=m.wrong.includes(n),hard=m.hard.includes(n)
@@ -450,6 +453,7 @@ document.addEventListener('change',e=>{
 
 function router(){
  let [dest,n,t]=location.hash.slice(1).split('/')
+ if(dest==='family'){familySetup(n||'');return}
  if(expired())return
  switch(dest){
   case 'sheet':openPaper(+n);break
@@ -501,7 +505,8 @@ document.addEventListener('click',e=>{
  if(action!=='close'&&expired())return
  const prior=state.history.find(h=>h.finished===num)
  switch(action){
- case 'print':window.print();break
+ case 'print':printSheet(printable);break
+ case 'retrymail':sendPending();break
  case 'showkey':setKey(true,true);break
  case 'hidekey':setKey(false,true);break
  case 'record':$('.tally').scrollIntoView({block:'center'});$('#correct').focus({preventScroll:true});break
@@ -561,5 +566,12 @@ window.addEventListener('online',()=>syncHistory())
 window.addEventListener('hashchange',router)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)expired()})
 setInterval(()=>{if(state.test?.deadline)expired()},1500)
+attachPrint(()=>printable)
+const pairingReady=restorePairing()
+function familySetup(token){
+ history.replaceState(null,'',location.pathname+location.search+'#home')
+ home()
+ pairingReady.then(()=>setupMail(token,modal,btn))
+}
 router()
 if(location.hash!=='#progress'&&(state.history.length||deviceCode()))syncHistory()
