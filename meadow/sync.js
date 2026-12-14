@@ -47,6 +47,15 @@ export function mergeResults(local,remote){
  for(const item of [...remote,...local])merged.set(item.finished,item)
  return [...merged.values()].sort((a,b)=>b.finished-a.finished).slice(0,60)
 }
+function validSelfMark(r){
+ if(r.selfMark===undefined)return true
+ const m=r.selfMark
+ if(!m||!r.worksheet||r.keys||r.draws?.[r.topic-1]?.length!==12||r.total!==12||
+    !Number.isInteger(m.correct)||m.correct!==r.earned||m.correct<0||m.correct>12||
+    Math.round(1000*m.correct/12)/10!==r.pct)return false
+ const valid=xs=>Array.isArray(xs)&&new Set(xs).size===xs.length&&xs.every(n=>Number.isInteger(n)&&n>=1&&n<=12)
+ return valid(m.wrong)&&valid(m.hard)&&m.wrong.length<=12-m.correct
+}
 export async function sync(rows,linkCode=null){
  const code=linkCode||deviceCode(!!rows.length)
  if(!code)return null
@@ -63,12 +72,12 @@ export async function sync(rows,linkCode=null){
   const remote=JSON.parse(prior)
   if(!Array.isArray(remote)||remote.length>60||!remote.every(v=>v&&Number.isSafeInteger(v.finished)&&Number.isInteger(v.seed)&&['test','practice'].includes(v.mode)))throw Error('data')
   for(const r of remote){
-   if((r.worksheet!==undefined&&(r.worksheet!==true||!r.topic||!r.draws||r.mode!=='practice'))||
+   if(!validSelfMark(r)||(r.worksheet!==undefined&&(r.worksheet!==true||!r.topic||!r.draws||r.mode!=='practice'))||
       !(r.topic===null||Number.isInteger(r.topic)&&r.topic>=1&&r.topic<=16)||
       ![r.pct,r.earned,r.total].every(n=>Number.isFinite(n)&&n>=0&&n<=100)||
       !(r.keys===null||Array.isArray(r.keys)&&r.keys.length<=69&&r.keys.every(k=>typeof k==='string'&&/^[0-9]{1,2}:(?:[0-9]|1[0-9])$/.test(k)))||
       (r.draws!=null&&(!Array.isArray(r.draws)||r.draws.length!==16||!r.draws.every((v,i)=>
-        r.topic&&r.topic!==i+1?v===null:Array.isArray(v)&&v.length===(r.topic?(r.worksheet?20:10):[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2][i])&&v.every(n=>Number.isInteger(n)&&n>0&&n<=4000000009))))||
+        r.topic&&r.topic!==i+1?v===null:Array.isArray(v)&&(r.worksheet?[12,20].includes(v.length):v.length===(r.topic?10:[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2][i]))&&v.every(n=>Number.isInteger(n)&&n>0&&n<=4000000009))))||
       !r.answers||typeof r.answers!=='object'||!Object.values(r.answers).every(a=>Array.isArray(a)&&a.every(v=>v===null||typeof v==='string'&&v.length<=84)))throw Error('data')
    r.work={}
   }

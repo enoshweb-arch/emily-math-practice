@@ -395,7 +395,7 @@ const slots=[
 ]
 export function materialize(s){
  if(!s.draws)return generate(s.seed)
- return original.map((t,i)=>({...t,marks:s.topic?10:t.marks,items:(s.draws[i]||[]).map((draw,j)=>{
+ return original.map((t,i)=>({...t,marks:s.topic?(s.draws[i]?.length||0):t.marks,items:(s.draws[i]||[]).map((draw,j)=>{
    const q=make(t.id,draw)
    return {...q,number:j+1,key:t.id+':'+j,part:s.topic?String(j+1):t.items[j].part,points:s.topic?1:t.items[j].points,practice:!!s.topic}
  })}))
@@ -403,9 +403,11 @@ export function materialize(s){
 const fingerprint=q=>JSON.stringify(q.rank&&[13,14,15].includes(q.id)?
   [q.id,q.rank,q.p.match(/[0-9/]+/g)]:
   [q.p,q.expr||'',q.diagram,q.cells?.[q.given]?.answer])
-// Each phase revisits its skills after a few other problems.
-const sheetRanks=[0,1,2,0,1,2,3,4,5,6,3,4,5,6,7,8,9,7,8,9]
-export function createSet(seed,topic,recent=[],count=10){
+// Four ascending exercises per stage. Rotate the extra skill in the two shorter stages.
+function sheetRanks(pick){
+ return [0,1,2,pick(0,1,2),3,4,5,6,7,8,9,pick(7,8,9)].sort((a,b)=>a-b)
+}
+export function createSet(seed,topic,recent=[],count=10,ranks=null){
  const {int,pick}=random(seed),seen=new Set(),earlier=new Set()
  const papers=recent.filter(s=>s&&s.topic===topic&&!s.keys).slice(0,3)
  for(const [i,data] of [original,...papers.map(materialize)].entries()){
@@ -414,7 +416,8 @@ export function createSet(seed,topic,recent=[],count=10){
  return original.map(({id},i)=>{
    if(topic&&id!==topic)return null
    const pctUsed=new Set()
-   const groups=topic?Array.from({length:count},(_,i)=>[count===20?sheetRanks[i]:i]):slots[i]
+   const levels=ranks||(count===12?sheetRanks(pick):Array.from({length:count},(_,i)=>i))
+   const groups=topic?levels.map(rank=>[rank]):slots[i]
    return groups.map((choices,j)=>{
     const prior=papers[0]?.draws?.[i]?.[j]%10
     const options=choices.length>1?choices.filter(v=>v!==prior):choices
