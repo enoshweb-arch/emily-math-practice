@@ -17,10 +17,11 @@ function checkDigit(digits){
 }
 const seedsPerTopic=500000,base=1000000
 function codeV1(s){
- const digits=String(base+16*(s.seed-1)+s.topic-1)
+ // The unused 9 prefix is reserved for full paper mocks, separate from worksheets.
+ const digits=String(s.paperMock===1?9000000+s.seed-1:base+16*(s.seed-1)+s.topic-1)
  return digits.slice(0,4)+' '+digits.slice(4)+checkDigit(digits)
 }
-export const pageCode=(s,page)=>paperID(s)+(page?'-'+page:'')
+export const pageCode=(s,page)=>paperID(s)+(page?'-'+String(page).padStart(s.paperMock?2:1,'0'):'')
 export function paperID(s){
  if(s.codeVersion===1)return codeV1(s)
 
@@ -58,6 +59,28 @@ export function newSheet(topic,recent=[]){
  }
  return best||buildV1(topic,1+last.length)
 }
+function buildMock(seed){
+ return {mode:'test',topic:null,paperMock:1,codeVersion:1,seed,draws:createSet(seed,null,[]),
+  keys:null,answers:{},work:{},deadline:0}
+}
+export function newMock(recent=[]){
+ const previous=recent.filter(s=>s?.mode==='test')
+ const seen=new Set(previous.length?materialize(previous[0]).flatMap(t=>t.items.map(fingerprint)):[])
+ let best,lowest=Infinity
+ for(let i=0;i<50;i++){
+  const seed=1+randomSeed()%1000000
+  if(previous.some(s=>s.paperMock&&s.seed===seed))continue
+  const candidate=buildMock(seed)
+  if(!seen.size)return candidate
+  const overlap=materialize(candidate).flatMap(t=>t.items).filter(q=>seen.has(fingerprint(q))).length
+  if(!overlap)return candidate
+  if(overlap<lowest){lowest=overlap;best=candidate}
+ }
+ if(best)return best
+ let seed=1
+ while(previous.some(s=>s.paperMock&&s.seed===seed))seed++
+ return buildMock(seed)
+}
 export function lookupCode(value,legacy=[]){
  const input=String(value).trim().toUpperCase().replace(/[\s\u200e\u200f]/g,'').replace(/[‐‑–−]/g,'-')
  const old=/^([A-F0-9]{6})(?:-?([1-3]))?$/.exec(input)
@@ -66,10 +89,15 @@ export function lookupCode(value,legacy=[]){
   if(sheet)return {sheet,page:Number(old[2]||0)}
   if(input.length===6||/[A-F]/.test(input))return {error:'Older sheet numbers only work in a browser that still has the original worksheet or its saved score.'}
  }
- const parts=/^(\d{4})-?(\d{4})(?:-?([1-3]))?$/.exec(input)
- if(!parts)return {error:'Enter the 8 digits on the sheet. Add 1, 2 or 3 for a single page.'}
+ const parts=/^(\d{4})-?(\d{4})(?:-?(\d{1,2}))?$/.exec(input)
+ if(!parts)return {error:'Enter the 8-digit code, with the page number if you want just one page.'}
  const id=parts[1]+parts[2],number=Number(id.slice(0,7))-base
- if(number<0||number>=16*seedsPerTopic||checkDigit(id)!==0)return {error:'That code doesn’t match. Check the digits at the bottom of the printed page.'}
+ if(number<0||checkDigit(id)!==0)return {error:'That code doesn’t match. Check the digits at the bottom of the printed page.'}
+ if(number>=16*seedsPerTopic){
+  if(parts[3]&&!/^(0[1-9]|1[0-6])$/.test(parts[3]))return {error:'Use the two digits after the dash for a mock test page, from 01 to 16.'}
+  return {sheet:buildMock(number-8000000+1),page:Number(parts[3]||0)}
+ }
+ if(parts[3]&&!/^[1-3]$/.test(parts[3]))return {error:'For a worksheet, use page 1, 2 or 3.'}
  const topic=number%16+1,seed=Math.floor(number/16)+1
  return {sheet:buildV1(topic,seed),page:Number(parts[3]||0)}
 }
@@ -126,13 +154,17 @@ function conversion(qs){
   `<tr class="printRow"><td>${part(q.number)}</td>${q.cells.map((c,i)=>'<td>'+(i===q.given?math(c.answer)+(c.unit||''):'')+'</td>').join('')}<td>(1)</td></tr>`
  ).join('')}</tbody></table>`
 }
+export const partLabel=q=>q.practice?part(q.number):q.part?(q.part.endsWith(')')?q.part:q.part+')'):''
 function printRow(q){
  let text=q.p
  if([8,11,13,14].includes(q.id)||q.id===12&&q.rank>3)text=text.replace(simplest,'').trim()
  if(['Simplify the expression.','Expand and simplify.','Find the value.'].includes(text))text=''
  const expr=q.expr?math(q.expr)+([1,4,6,8,11,12].includes(q.id)&&!q.expr.includes('=')?' =':''):''
  const drawing=[7,16].includes(q.id)?diagram(q):''
- return `<div class="printRow"><span>${part(q.number)}</span><div class="printTask">${math(text)}${expr?(text?'<br>':'')+expr:''}${drawing}</div><span>(1)</span></div>`
+ const task=q.cells?`<table class="mockCells"><thead><tr>${q.cells.map(c=>'<th>'+c.name+'</th>').join('')}</tr></thead>
+  <tbody><tr>${q.cells.map((c,i)=>'<td>'+(i===q.given?math(c.answer)+(c.unit||''):'')+'</td>').join('')}</tr></tbody></table>`:
+  math(text)+(expr?(text?(q.id===12&&!q.practice?' &nbsp; ':'<br>'):'')+expr:'')+drawing
+ return `<div class="printRow"><span>${partLabel(q)}</span><div class="printTask">${task}</div><span>(${q.points})</span></div>`
 }
 // A separate questions-only version is used even while the key is open.
 export function printPages(s,items){
@@ -146,6 +178,22 @@ export function printPages(s,items){
     <div class="printBody">${grid?conversion(qs):qs.map(printRow).join('')}</div>
     <b class="examTotal">(Total: 4 marks)</b>
     <div class="examFoot"><span>Page code <b>${pageCode(s,i+1)}</b></span>- ${i+1} -<small>Maths Meadow · Answers</small></div>
+  </section>`
+ }).join('')+'</div>'
+}
+
+// Preserve the original mark weights and subpart letters, with a full A4 page per question.
+export function printMock(s,topics){
+ return '<div class="paperPrint mockPrint" aria-hidden="true">'+topics.map(({id,items,marks})=>{
+  const note=id===12?'Use the form requested. In parts e) to g), simplify and use mixed numbers where needed.':
+   [8,11,13,14].includes(id)?'Give your answers in the simplest form and as mixed numbers where necessary.':''
+  const prompt=id===9?'Answer the questions and complete both missing values in each table. Simplify all fractions.':instruction[id]
+  return `<section class="paperPage">
+    <div class="printHead"><b>Question ${id}:</b><span>Mock test · 70 minutes · 100 marks · Show your working</span></div>
+    <div class="examInstruction">${prompt}${note?'<br><i>'+note+'</i>':''}</div>
+    <div class="printBody" style="--parts:${items.length}">${items.map(printRow).join('')}</div>
+    <b class="examTotal">(Total: ${marks} marks)</b>
+    <div class="examFoot"><span>Page code <b>${pageCode(s,id)}</b></span>- ${id} -<small>Maths Meadow · Answers</small></div>
   </section>`
  }).join('')+'</div>'
 }

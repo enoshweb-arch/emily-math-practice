@@ -22,7 +22,7 @@ p{line-height:1.6}
 small,.muted,.footnote,footer{font-size:.91rem;color:var(--muted)}
 .wrap{width:min(1140px,91%);margin:auto}
 header{background:white;border-bottom:1px solid #e3e6f0}
-.topbar,.brand,nav,nav a,.actions,.btn,.section-title,.completion,.filters,.between,.meta,.subnav,.subnav>a,.controls,.endrow,.time,.practice-progress,.only{display:flex;align-items:center}
+.topbar,.brand,nav,nav a,.actions,.btn,.section-title,.completion,.filters,.between,.subnav,.subnav>a,.controls,.endrow,.time,.practice-progress,.only{display:flex;align-items:center}
 .topbar{height:76px;gap:42px}
 .brand{font-size:1.45rem;font-weight:800;letter-spacing:-.048em;gap:12px}
 nav{margin-left:auto;gap:36px;height:100%}
@@ -69,9 +69,24 @@ nav a[aria-current]:after{position:absolute;content:"";bottom:-1px;height:3px;le
 .card:hover{transform:translateY(-3px);box-shadow:0 7px 18px #1e3a8310;border-color:#9cb5ee}
 .badge{display:inline-flex;background:var(--tint);color:var(--accent);font-size:.81rem;font-weight:700;align-items:center;line-height:1.36;border-radius:6px;padding:4px 9px}
 .card h3{margin:12px 0 16px;font-size:clamp(1.2rem,1.7vw,1.4rem);font-weight:700;line-height:1.18;letter-spacing:-.035em;text-wrap:balance}
-.meta{font-size:.89rem;color:var(--muted);margin-top:auto;gap:7px;flex-wrap:wrap}
-.meta svg{color:#7084ab}
-.meta i{width:3px;height:3px;border-radius:50%;background:#8292ab}
+.practised{margin-left:6px;display:inline-flex}
+.practised svg{stroke-width:3}
+.skill{display:inline-flex;align-items:center;gap:8px;margin-top:auto;font-size:.89rem;font-weight:700;line-height:1.4;color:var(--skill-ink)}
+.skill-1{--skill-ink:#305ca7;--skill-fill:#4979d5}
+.skill-2{--skill-ink:#6b4bb0;--skill-fill:#8762d0}
+.skill-3{--skill-ink:#04678b;--skill-fill:#1185ac}
+.skill-4{--skill-ink:#925800;--skill-fill:#d68a1a}
+.skill-bars{display:inline-flex;align-items:flex-end;gap:2px;height:16px}
+.skill-bars span{width:4px;height:5px;border-radius:2px;background:#dce2f0}
+.skill-bars span:nth-child(2){height:9px}
+.skill-bars span:nth-child(3){height:12px}
+.skill-bars span:nth-child(4){height:16px}
+.skill-bars .filled{background:var(--skill-fill)}
+.filters .focus-filter{display:flex;align-items:center;justify-content:center;gap:7px;margin-left:auto}
+.filters .focus-filter[aria-pressed=false]{background:#eef1ff;color:#414fa9;border-color:#cdd5fa}
+.filters .focus-filter[aria-pressed=false]:hover{background:#e2e8ff}
+.filters .focus-filter[aria-pressed=true] svg{fill:#fff}
+.focus-note:not(:empty){margin:-5px 0 18px;font-size:.95rem;color:var(--muted);text-wrap:pretty}
 .art{display:block;aspect-ratio:1;flex:none;background:url("topics.webp") 0 0/400% 400% no-repeat;filter:drop-shadow(0 6px 6px #17287816)}
 .card .art{width:28%;position:absolute;right:4.1%;top:50%;transform:translateY(-50%)}
 footer,.footnote{text-align:center;margin:30px 0}
@@ -228,6 +243,9 @@ dialog p{margin:14px 0 22px}
  
  
 }
+@media(min-width:911px) and (max-width:999px){
+ .filters button{padding-inline:13px}
+}
 @media(max-width:910px){
  
  
@@ -241,12 +259,22 @@ dialog p{margin:14px 0 22px}
  .exgrid{gap:20px}
  .exgrid .cells small{font-size:.8rem}
 }
+@media(min-width:801px) and (max-width:869px){
+ .filters button{padding-inline:8px}
+ .filters{gap:6px}
+}
+@media(min-width:666px) and (max-width:800px){
+ .filters{display:grid;grid-template-columns:repeat(6,auto)}
+ .filters button{padding-inline:3px}
+}
+@media(max-width:800px){
+ .filters .focus-filter{margin-left:0;grid-column:1/-1;width:100%}
+}
 @media(max-width:760px){
  
  
  
  .filters{gap:7px;margin-bottom:17px}
- .filters button{padding:8px 12px}
  .track{width:110px}
  .card h3{font-size:1.22rem}
  .exgrid{grid-template-columns:1fr;gap:22px}
@@ -274,7 +302,6 @@ dialog p{margin:14px 0 22px}
  .card{border-radius:17px;min-height:140px;padding:16px 19px}
  .card h3{font-size:1.27rem;margin:8px 0 12px;text-wrap:initial}
  .card .art{width:27%;max-width:111px}.card-body{width:67%}
- .meta{font-size:.87rem}
  h2{font-size:1.43rem}
  h3{font-size:1.14rem}
  .panel,.lessonhead,.revgroup{padding:18px;border-radius:17px}

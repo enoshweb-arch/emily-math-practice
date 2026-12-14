@@ -1,4 +1,4 @@
-import {newSheet,stages,stageIndex,part,total,percentage,similar,setFlag,markError,paperID,pageCode,lookupCode,printPages} from './paper.js?v=6'
+import {newSheet,stages,stageIndex,part,total,percentage,similar,setFlag,markError,paperID,pageCode,lookupCode,printPages,newMock,partLabel,printMock} from './paper.js?v=7'
 import {sync,mergeResults,deviceCode} from './sync.js?v=4'
 import {createSet,materialize} from './drills.js?v=6'
 import {generate} from './content.js'
@@ -51,19 +51,54 @@ function page(name,active='home'){
  window.scrollTo(0,0)
 }
 const subnav=(right='')=>'<div class="subnav"><a href="#home">'+icon('grid',17)+' All lessons</a>'+right+'</div>'
+// Suggested starting points by lesson. Only a completed topic set can raise a stage.
+const skillStages=['Start here','Building skills','Going strong','Excellent']
+// A shared plan lives in the URL fragment until it is saved in this browser.
+// It carries two bits per topic, with no names or marks and no server upload.
+function openPlan(){
+ const match=/^#(home|mock)\/plan-([a-f0-9]{8})$/i.exec(location.hash)
+ if(!match)return
+ state.plan=match[2]
+ save()
+ history.replaceState(null,'','#'+match[1].toLowerCase())
+}
+function skillStage(id,score){
+ const earned=score>=90?4:score>=70?3:score>0?2:1
+ const start=1+((parseInt(state.plan||'0',16)>>>((16-id)*2))&3)
+ return Math.max(start,earned)
+}
+function skillLabel(level){
+ const bars=[1,2,3,4].map(n=>'<span'+(n<=level?' class="filled"':'')+'></span>').join('')
+ return '<span class="skill skill-'+level+'"><span class="skill-bars" aria-hidden="true">'+bars+'</span>'+skillStages[level-1]+'</span>'
+}
+const focusFilter='My focus'
 function home(){
  page('')
  let next=original.find(t=>t.id>=state.last&&best(t.id)<0)||original.find(t=>best(t.id)<0)||original[0]
- root.innerHTML='<section class="hero"><div class="hero-bg"></div><div class="hero-copy"><h1>Let’s practise maths</h1><p>10 practice exercises or a 12-question worksheet.</p><div class="actions">'+(state.practice?go('Resume practice','practice','primary','pencil'):go(done()?'Keep learning':'Start learning','learn/'+next.id,'primary','book'))+go(state.test?'Resume mock test':'Take mock test','mock','light','test')+'</div></div></section>'+
+ root.innerHTML='<section class="hero"><div class="hero-bg"></div><div class="hero-copy"><h1>Let’s practise maths</h1><p>10 practice exercises or a 12-question worksheet.</p><div class="actions">'+(state.practice?go('Resume practice','practice','primary','pencil'):go(done()?'Keep learning':'Start learning','learn/'+next.id,'primary','book'))+go(state.mockPaper?'Resume mock test':'Take mock test','mock','light','test')+'</div></div></section>'+
  '<div class="section-title"><h2>Choose a topic</h2><div class="completion">'+progress(done(),16)+'<span>'+done()+' of 16 complete</span></div></div>'+
- '<div class="filters" role="group" aria-label="Filter topics">'+['All topics','Algebra','Fractions','Percentages','Geometry','Word problems'].map(x=>'<button data-do="filter:'+x+'" aria-pressed="'+(x===filter)+'">'+x+'</button>').join('')+'</div>'+
- '<div class="cards"></div><footer>'+icon('lock',17)+' '+(memoryOnly?'Progress is available for this session.':'Scores are backed up privately. Unfinished work stays on this device.')+'</footer>'
+ '<div class="filters" role="group" aria-label="Filter topics">'+['All topics','Algebra','Fractions','Percentages','Geometry','Word problems',focusFilter].map(x=>
+  '<button data-do="filter:'+x+'" aria-pressed="'+(x===filter)+'"'+(x===focusFilter?' class="focus-filter"':'')+'>'+(x===focusFilter?icon('star',17):'')+x+'</button>').join('')+'</div>'+
+ '<div class="focus-note" role="status"></div><div class="cards"></div><footer>'+icon('lock',17)+' '+(memoryOnly?'Progress is available for this session.':'Scores are backed up privately. Unfinished work stays on this device.')+'</footer>'
  cards()
 }
+function matchesTopic(t,level){
+ if(filter===focusFilter)return level<=2
+ return filter==='All topics'||t.category===filter||(filter==='Algebra'&&[7,16].includes(t.id))||(filter==='Fractions'&&[9,13,14,15].includes(t.id))||(filter==='Percentages'&&t.id===15)||(filter==='Word problems'&&[2,3,5,10].includes(t.id))
+}
 function cards(){
- $('.cards').innerHTML=original.filter(t=>filter==='All topics'||t.category===filter||(filter==='Algebra'&&[7,16].includes(t.id))||(filter==='Fractions'&&[9,13,14,15].includes(t.id))||(filter==='Percentages'&&t.id===15)||(filter==='Word problems'&&[2,3,5,10].includes(t.id))).map(t=>{
+ const topics=original.map(t=>{
    const score=best(t.id)
-   return '<a class="card '+colour(t.id)+'" href="#learn/'+t.id+'"><div class="card-body"><div class="badge">Question '+String(t.id).padStart(2,'0')+'</div><h3>'+t.title+'</h3><div class="meta">'+icon('levels',17)+' 10 practice · 12 on paper'+(score>=0?'<i></i>Best '+score+'%':'')+'</div></div>'+drawing(t.id)+'</a>'
+   return {t,level:skillStage(t.id,score),practised:score>=0}
+ }).filter(({t,level})=>matchesTopic(t,level))
+ const focus=filter===focusFilter
+ if(focus)topics.sort((a,b)=>a.level-b.level)
+ $('.focus-note').textContent=!focus?'':topics.length?
+  'Pick one topic to try today. Your best practice or worksheet result can move it up to Going strong or Excellent.':
+  'Every topic is at Going strong or Excellent! Choose All topics to revisit a favourite.'
+ $('.cards').innerHTML=topics.map(({t,level,practised})=>{
+   const check=practised?'<span class="practised" role="img" aria-label="Practice complete" title="Practice complete">'+icon('check',15)+'</span>':''
+   return '<a class="card '+colour(t.id)+'" href="#learn/'+t.id+'"><div class="card-body"><div class="badge">Question '+String(t.id).padStart(2,'0')+check+'</div><h3>'+t.title+'</h3>'+skillLabel(level)+'</div>'+drawing(t.id)+'</a>'
  }).join('')
 }
 function heading(t,sub=''){
@@ -92,13 +127,80 @@ function lesson(id,index=0){
  '<div class="endrow"><p>10 practice exercises or a printable set of 12</p><div class="actions">'+sheetButton(id)+btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary','pencil')+'</div></div></div>'
 }
 function formatAnswer(q){return (q.prefix?q.prefix+' = ':'')+(q.unit==='€'?'€':'')+math(q.answer)+(q.unit&&q.unit!=='€'?' '+q.unit:'')}
+const mockDuration=70*60*1000
+const mockAddress=s=>'answers/'+paperID(s).replaceAll(' ','')
 function mock(){
  page('Mock test','mock')
- if(state.test)return test()
- root.innerHTML='<div class="reading narrow">'+subnav()+'<section class="panel startbox"><div class="badge azure">Full paper</div><h1>Mock test</h1><p>Work through all 16 questions at your own pace or try the 70-minute timer. Each new test mixes different tasks and numbers. You can change your answers before handing it in.</p>'+
- '<div class="stats"><div><b>16</b> questions</div><div><b>69</b> parts</div><div><b>100</b> marks</div></div>'+
- '<label class="choice timerchoice"><input type="checkbox" id="timed"><span><b>Use a 70-minute timer</b><small>Time runs while you are away. Your answers are submitted when the timer ends.</small></span></label>'+
- '<div class="tip">'+icon('pencil')+'<div>Show your working on paper. The site scores final answers and shows the steps after you finish.</div></div>'+btn('Start mock test','begin','primary','test')+'</section></div>'
+ const paper=state.mockPaper??=newMock(state.history)
+ const topics=dataFor(paper)
+ save()
+ root.innerHTML=`<div class="reading mockView">
+  ${subnav('<span class="sheetID">Test '+paperID(paper)+'</span>')}
+  <section class="sheetIntro">
+   <div class="eyebrow">16 pages &nbsp; · &nbsp; 69 parts &nbsp; · &nbsp; 100 marks</div>
+   <h1>Mock test</h1>
+   <p>Print the test and show your working on paper. Start the timer when you’re ready, or take your time.</p>
+   <div class="actions">${btn('Print mock test','print','primary','print')}${btn('New test','newmock','secondary','reload')}</div>
+   <div class="codeHint">${icon('sheet',17)}<span>Parents can use the code on each page to <a href="#answers">check answers and record the score</a>.</span></div>
+  </section>
+  <section class="paperClock" aria-label="Mock test timer"></section>
+  ${state.test?'<p class="codeHint"><a href="#test">Resume your earlier on-screen test</a></p>':''}
+  ${topics.map(t=>`<section class="sheetGroup">
+   <h2><span>Question ${t.id}</span><small>${mark(t.marks)}</small></h2>
+   <div class="taskList">${t.items.map(q=>`<article class="sheetRow">
+    <span class="partLetter">${partLabel(q)||t.id}</span>
+    <div class="taskBody">${stem(q,[7,16].includes(q.id))}${q.cells?table(q):''}</div>
+    <small>(${q.points})</small>
+   </article>`).join('')}</div>
+  </section>`).join('')}
+  <div class="sheetBottom">${btn('Print mock test','print','primary','print')}</div>
+ </div>${printMock(paper,topics)}`
+ renderClock()
+}
+function replaceMock(){
+ const start=()=>{
+  state.mockPaper=newMock([state.mockPaper,...state.history])
+  save();jump('mock')
+ }
+ if(state.mockPaper)confirmBox('Generate a new test?','This resets the timer. Your printed code will still open the answers to this paper.','New test',start)
+ else start()
+}
+function clockLeft(p){
+ return p.deadline?Math.max(0,p.deadline-Date.now()):p.remaining??mockDuration
+}
+function renderClock(){
+ clearInterval(tick)
+ const p=state.mockPaper,box=$('.paperClock')
+ if(!p||!box)return
+ const left=clockLeft(p)
+ if(!left&&p.deadline){p.deadline=0;p.remaining=0;save()}
+ const running=!!p.deadline, fresh=p.remaining===undefined&&!running
+ const label=!left?'Time’s up':running?'Time left':fresh?'70-minute timer':'Paused'
+ const toggle=running?btn('Pause','pausetimer','secondary compact'):left?btn(fresh?'Start timer':'Resume','starttimer','primary compact','clock'):''
+ box.classList.toggle('running',running||!left)
+ box.innerHTML=`<div class="clockReadout"><strong role="timer" id="paperTime"></strong><span role="status">${label}</span></div>
+  <div class="actions">${toggle}${fresh?'':btn('Reset','resettimer','text compact','reload')}</div>`
+ const update=()=>{
+  const seconds=Math.ceil(clockLeft(p)/1000)
+  if(!seconds&&p.deadline)return renderClock()
+  $('#paperTime').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
+ }
+ update()
+ if(p.deadline)tick=setInterval(update,500)
+}
+function changeClock(action){
+ const p=state.mockPaper
+ if(!p||!$('.paperClock'))return
+ if(action==='resettimer'){
+  confirmBox('Reset the timer?','The timer will return to 70 minutes. Your test and its code will stay the same.','Reset timer',()=>{
+   p.deadline=0;delete p.remaining;save();renderClock()
+  })
+  return
+ }
+ const left=clockLeft(p)
+ if(action==='starttimer'&&!p.deadline&&left)p.deadline=Date.now()+left
+ if(action==='pausetimer'&&p.deadline){p.remaining=left;p.deadline=0}
+ save();renderClock()
 }
 function jump(hash){
  if(location.hash==='#'+hash)router()
@@ -199,7 +301,7 @@ function updateProgress(s){
  document.querySelectorAll('.testnav .partnav button').forEach((btn,i)=>btn.classList.toggle('ready',data[i].items.every(q=>filled(s,q))))
 }
 function expired(){
- if(state.test?.deadline&&Date.now()>=state.test.deadline){
+ if(location.hash==='#test'&&state.test?.deadline&&Date.now()>=state.test.deadline){
   if(modal.open)modal.close()
   state.test.timeUp=true;finish('test');return true
  }
@@ -221,11 +323,15 @@ function finish(mode,s=state[mode]){
  s.total=items.reduce((a,q)=>a+q.points,0)
  s.pct=Math.round(1000*s.earned/s.total)/10
  s.finished=Date.now()
- state.history.unshift(s);state.history=state.history.slice(0,60);if(state[mode]===s)state[mode]=null
+ if(state[mode]===s)state[mode]=null
+ saveResult(s)
+}
+function saveResult(s){
+ state.history.unshift(s);state.history=state.history.slice(0,60)
  save();jump('result/'+s.finished);syncHistory()
 }
 
-const nameOf=s=>s.keys?(s.worksheet?'Focused practice · '+original[s.topic-1].title:'Mistake review'):s.worksheet?'Worksheet '+paperID(s)+' · '+original[s.topic-1].title:s.topic?'Q'+s.topic+' · '+original[s.topic-1].title:'Mock test · '+(s.seed?'Fresh questions':'Original numbers')
+const nameOf=s=>s.paperMock?'Paper mock test · '+paperID(s):s.keys?(s.worksheet?'Focused practice · '+original[s.topic-1].title:'Mistake review'):s.worksheet?'Worksheet '+paperID(s)+' · '+original[s.topic-1].title:s.topic?'Q'+s.topic+' · '+original[s.topic-1].title:'Mock test · '+(s.seed?'Fresh questions':'Original numbers')
 function wrong(s){return listFor(s).filter(q=>!score(s,q).ok)}
 function review(q,s){
  const g=score(s,q)
@@ -236,6 +342,7 @@ function results(id){
  const s=state.history.find(h=>h.finished===id)
  if(!s)return jump('progress')
  page('Your score','progress')
+ if(s.paperMock)return mockResult(s)
  if(s.selfMark)return sheetResults(s)
  const items=listFor(s),miss=wrong(s),ids=[...new Set(items.map(q=>q.id))]
  let first=miss[0]?.id,after=s.topic<16?s.topic+1:1
@@ -304,7 +411,7 @@ function myProgress(){
  const mocks=state.history.filter(s=>s.mode==='test'),mastered=original.filter(t=>best(t.id)===100).length
  root.innerHTML='<div class="reading narrow">'+subnav()+'<h1>My progress</h1><p>'+(memoryOnly?'Only available for this session.':'Completed scores and answers are encrypted before backup. Notes and unfinished work stay on this device.')+'</p>'+
  '<div class="stats"><div><b>'+done()+'/16</b>Practised</div><div><b>'+mastered+'/16</b>Full marks</div><div><b>'+(mocks.length?Math.max(...mocks.map(s=>s.pct))+'%':'N/A')+'</b>Best mock test</div></div>'+
- (state.practice||state.test?'<div class="actions resume">'+(state.practice?go('Resume practice','practice','primary','pencil'):'')+(state.test?go('Resume mock test','mock','secondary','test'):'')+'</div>':'')+
+ (state.practice||state.test||state.mockPaper?'<div class="actions resume">'+(state.practice?go('Resume practice','practice','primary','pencil'):'')+(state.mockPaper?go('Resume mock test','mock','secondary','test'):'')+(state.test?go('Resume earlier on-screen test','test','secondary','test'):'')+'</div>':'')+
  (Object.values(state.sheets).length?'<h2>Open worksheets</h2><section class="panel history">'+Object.values(state.sheets).map(s=>'<a href="#sheet/'+s.topic+'">'+original[s.topic-1].title+'<b>Sheet '+paperID(s)+'</b></a>').join('')+'</section>':'')+
  (Object.values(state.earlierSheets).length?'<h2>Earlier worksheets</h2><section class="panel history">'+Object.values(state.earlierSheets).map(s=>'<a href="#previous/'+s.topic+'">'+original[s.topic-1].title+'<b>Sheet '+paperID(s)+'</b></a>').join('')+'</section>':'')+
  cloudBox()+'<h2>Recent scores</h2><section class="panel history">'+(state.history.length?state.history.map(s=>'<a href="#result/'+s.finished+'"><span><b>'+nameOf(s)+'</b><small>'+new Date(s.finished).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+' · '+s.earned+'/'+s.total+' marks'+(s.selfMark?' · Self-marked'+(flags(s.selfMark).size?' · '+flags(s.selfMark).size+' to practise':''):'')+'</small></span><strong>'+s.pct+'%</strong></a>').join(''):'<div class="empty">'+icon('trophy',42)+'<h3>No scores yet</h3><p>Finish a practice set or a mock test to see your results.</p>'+go('Explore lessons','home','primary','book')+'</div>')+'</section><p class="footnote">Your 60 most recent scores are kept here. Select a score to see the answers.</p></div>'
@@ -459,13 +566,73 @@ document.addEventListener('change',e=>{
  save();updateTally()
 })
 
+function answerRow(q,mock=false){
+ const label=mock?partLabel(q)||q.id:part(q.number)
+ return `<details class="lookupRow">
+    <summary><span class="partLetter">${label}</span><strong>${formatAnswer(q)}${mock?'<small>'+mark(q.points)+'</small>':''}</strong><span aria-hidden="true" class="unfold"></span></summary>
+    <div class="lookupDetails">${stem(q,true)}${q.cells?table(q):''}<h3>How to solve it</h3>${working(q)}</div>
+   </details>`
+}
+function mockKey(box,sheet,chosen,address){
+ const topics=dataFor(sheet)
+ const saved=state.history.find(s=>s.paperMock===1&&s.seed===sheet.seed)
+ const jumpList=[0,...topics.map(t=>t.id)].map(n=>`<option value="${n}" ${n===chosen?'selected':''}>${n?'Page '+n:'All pages'}</option>`).join('')
+ box.innerHTML=`<section class="mockKey">
+   <div class="lookupHeader">
+    <div><div class="eyebrow">Mock test &nbsp; · &nbsp; ${paperID(sheet)}</div>
+     <h2 tabindex="-1" id="answerHeading">${chosen?'Page '+chosen+' of 16':'All 16 questions'}</h2></div>
+    <div class="actions">
+     <select id="mockPage" aria-label="Select answers">${jumpList}</select>
+     ${saved?go('Saved score','result/'+saved.finished,'secondary compact','chart'):btn('Record score','recordmock','secondary compact','chart')}
+    </div>
+   </div>
+   <p class="answerHint">Select an answer to see the question and solution. The marks beside each answer include working.</p>
+   ${topics.filter(t=>!chosen||chosen===t.id).map(t=>`<section class="answerGroup">
+    <h3>Q${t.id} · ${esc(t.title)}<small>${mark(t.marks)} &nbsp; · &nbsp; ${pageCode(sheet,t.id)}</small></h3>
+    <div class="taskList">${t.items.map(q=>answerRow(q,true)).join('')}</div>
+   </section>`).join('')}
+   ${chosen?`<div class="mockNav">
+     <a class="btn secondary compact" href="${address(chosen>1?chosen-1:0)}">${chosen>1?'Previous page':'All pages'}</a>
+     <a class="btn primary compact" href="${address(chosen<16?chosen+1:0)}">${chosen<16?'Next page':'All pages'}</a>
+   </div>`:''}
+   ${saved?'':`<form id="mockMark" class="panel">
+    <h3>Record the full test score</h3>
+    <p>After checking all 16 pages, enter the total marks. Half marks are welcome.</p>
+    <div class="actions"><label><input id="mockTotal" aria-label="Total marks out of 100" type="number" inputmode="decimal" min="0" max="100" step="0.5" required> / 100</label>
+    <button class="btn primary compact" type="submit">${icon('check',18)}Save score</button></div>
+   </form>`}
+   <div class="lookupEnd">${btn('Check another code','anotherCode','secondary','reload')}</div>
+  </section>`
+ $('#mockPage').onchange=e=>jump(address(Number(e.target.value)).slice(1))
+ if(!saved)$('#mockMark').onsubmit=e=>{
+  e.preventDefault()
+  const earned=$('#mockTotal').valueAsNumber
+  if(!Number.isInteger(earned*2)||earned<0||earned>100)return
+  const prior=state.history.find(s=>s.paperMock===1&&s.seed===sheet.seed)
+  if(prior)return jump('result/'+prior.finished)
+  const result={...sheet,earned,total:100,pct:earned,finished:Date.now()}
+  if(state.mockPaper?.seed===sheet.seed)state.mockPaper=null
+  saveResult(result)
+ }
+}
+function mockResult(s){
+ root.innerHTML=`<div class="reading narrow">${subnav(go('My progress','progress','text','chart'))}
+  <section class="panel scorebox">
+   <div class="ring" style="--percent:${s.pct}%"><b>${s.pct}%</b></div>
+   <div><div class="eyebrow">Paper mock test · ${paperID(s)}</div>
+   <h1>${s.earned===100?'Full marks!':'Test complete'}</h1>
+   <p>You earned <b>${s.earned} out of 100 marks</b>. Open any answer to review the steps.</p></div>
+   <div class="actions">${go('Review answers',mockAddress(s),'primary','book')}${btn('New mock test','newmock','secondary','reload')}</div>
+  </section>
+  <p class="syncnote" aria-live="polite" data-sync-state>${esc(memoryOnly?'Results are available for this session.':syncStatus)}</p></div>`
+}
 function answerLookup(code=''){
- page('Worksheet answers','answers')
+ page('Answers','answers')
  root.innerHTML=`<div class="reading answerLookup">
   ${subnav()}
   <section class="sheetIntro">
-   <div class="eyebrow">${icon('sheet',18)} Printed worksheets</div>
-   <h1>Worksheet answers</h1>
+   <div class="eyebrow">${icon('sheet',18)} Worksheets &amp; mock tests</div>
+   <h1>Find answers</h1>
    <p>Find the page code at the bottom left of the printed page.</p>
    <form id="lookupForm" novalidate>
     <div><label for="pageCode">Page code</label>
@@ -473,7 +640,7 @@ function answerLookup(code=''){
     <button class="btn primary" type="submit">${icon('check')}Show answers</button>
    </form>
    <p id="codeError" role="alert"></p>
-   <p id="codeHint">Use all 9 digits for one page, or the first 8 for all 12 answers.</p>
+   <p id="codeHint">Enter the full code for one page or the first 8 digits for the whole paper.</p>
   </section>
   <div id="foundAnswers"></div>
  </div>`
@@ -491,27 +658,26 @@ function answerLookup(code=''){
   input.removeAttribute('aria-invalid')
   error.textContent=''
   input.value=pageCode(sheet,chosen)
-  const items=listFor(sheet)
   const address=n=>'#answers/'+pageCode(sheet,n).replaceAll(' ','')
-  const links=[1,2,3,0].map(n=>`<a href="${address(n)}" ${chosen===n?'aria-current="page"':''}>${n?'Page '+n:'All 12'}</a>`).join('')
-  const lists=stages.map((name,i)=>{
-   if(chosen&&chosen!==i+1)return ''
-   const answers=items.slice(i*4,i*4+4).map(q=>`
-    <details class="lookupRow">
-     <summary><span class="partLetter">${part(q.number)}</span><strong>${formatAnswer(q)}</strong><span aria-hidden="true" class="unfold"></span></summary>
-     <div class="lookupDetails">${stem(q,true)}${q.cells?table(q):''}<h3>How to solve it</h3>${working(q)}</div>
-    </details>`).join('')
-   return `<section class="answerGroup"><h3>${name} <small>Page ${i+1} &nbsp; · &nbsp; ${pageCode(sheet,i+1)}</small></h3>
-    <div class="taskList">${answers}</div></section>`
-  }).join('')
-  box.innerHTML=`<div class="lookupHeader">
-   <div><div class="eyebrow">Question ${sheet.topic} &nbsp; · &nbsp; Sheet ${paperID(sheet)}</div>
-    <h2 tabindex="-1" id="answerHeading">${esc(original[sheet.topic-1].title)}</h2></div>
-   <div class="pageTabs" role="group" aria-label="Select answers">${links}</div>
-  </div>
-  <p class="answerHint">Select an answer to see the question and solution.</p>
-  ${lists}
-  <div class="lookupEnd">${btn('Check another code','anotherCode','secondary','reload')}</div>`
+  if(sheet.paperMock)mockKey(box,sheet,chosen,address)
+  else{
+   const items=listFor(sheet)
+   const links=[1,2,3,0].map(n=>`<a href="${address(n)}" ${chosen===n?'aria-current="page"':''}>${n?'Page '+n:'All 12'}</a>`).join('')
+   const lists=stages.map((name,i)=>{
+    if(chosen&&chosen!==i+1)return ''
+    const answers=items.slice(i*4,i*4+4).map(q=>answerRow(q)).join('')
+    return `<section class="answerGroup"><h3>${name} <small>Page ${i+1} &nbsp; · &nbsp; ${pageCode(sheet,i+1)}</small></h3>
+     <div class="taskList">${answers}</div></section>`
+   }).join('')
+   box.innerHTML=`<div class="lookupHeader">
+    <div><div class="eyebrow">Question ${sheet.topic} &nbsp; · &nbsp; Sheet ${paperID(sheet)}</div>
+     <h2 tabindex="-1" id="answerHeading">${esc(original[sheet.topic-1].title)}</h2></div>
+    <div class="pageTabs" role="group" aria-label="Select answers">${links}</div>
+   </div>
+   <p class="answerHint">Select an answer to see the question and solution.</p>
+   ${lists}
+   <div class="lookupEnd">${btn('Check another code','anotherCode','secondary','reload')}</div>`
+  }
   history.replaceState(null,'',address(chosen))
   $('#answerHeading').focus({preventScroll:true})
   if(window.innerWidth<=665)box.scrollIntoView({block:'start'})
@@ -527,6 +693,7 @@ function answerLookup(code=''){
 
 
 function router(){
+ openPlan()
  let [dest,n,t]=location.hash.slice(1).split('/')
  if(expired())return
  switch(dest){
@@ -535,7 +702,8 @@ function router(){
   case 'answers':answerLookup(n||'');break
   case 'learn':lesson(+n,+t||0);break
   case 'practice':practise();break
-  case 'test':case 'mock':mock();break
+  case 'test':test();break
+  case 'mock':mock();break
   case 'progress':myProgress();syncHistory();break
   case 'result':results(+n);break
   default:home()
@@ -619,15 +787,16 @@ document.addEventListener('click',e=>{
   const s=state.practice
   confirmBox('Generate new questions?','Your unfinished answers will be replaced by a fresh set. Previous scores will stay saved.','New set',()=>newSession('practice',s.topic));break
  }
- case 'freshmock':
-  confirmBox('Start a new mock test?', 'This will replace the open test and its answers. Saved scores will stay in My progress.', 'Start new test',()=>newSession('test',null,null,null,!!state.test.deadline));break
- case 'begin':newSession('test',null,null,null,$('#timed').checked);break
+ case 'freshmock':case 'newmock':replaceMock();break
+ case 'starttimer':case 'pausetimer':case 'resettimer':changeClock(action);break
+ case 'recordmock':$('#mockTotal').focus();$('#mockMark').scrollIntoView({block:'center'});break
  case 'testpart':state.test.at=num;save();test();break
  case 'submit':submit();break
  case 'close':modal.close();break
  case 'confirm':modal.close();proceed?.();break
  case 'retry':case 'reset':{
   if(!prior)break
+  if(action==='reset'&&!prior.topic){replaceMock();break}
   if(action==='reset'&&prior.worksheet){replaceSheet(prior);break}
   const retry=action==='retry',mode=retry||prior.topic?'practice':'test'
   const start=()=>newSession(mode,prior.topic,retry?prior:null,retry?wrong(prior).map(q=>q.key):null,!retry&&!!prior.deadline,prior)
@@ -640,7 +809,7 @@ document.addEventListener('click',e=>{
 modal.addEventListener('close',()=>{modal.innerHTML='';proceed=null})
 window.addEventListener('online',()=>syncHistory())
 window.addEventListener('hashchange',router)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)expired()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){expired();if($('.paperClock'))renderClock()}})
 setInterval(()=>{if(state.test?.deadline)expired()},1500)
 router()
 if(location.hash!=='#progress'&&(state.history.length||deviceCode()))syncHistory()

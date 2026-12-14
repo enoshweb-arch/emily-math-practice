@@ -202,3 +202,59 @@
  .pageTabs a{font-size:.82rem}
 }
 
+
+/* Printed mock test and the parent’s answer key. */
+.mockView .sheetIntro h1{margin-top:5px}
+.mockView .sheetRow{grid-template-columns:44px minmax(0,1fr) auto}
+.mockView .sheetRow>small{padding-top:5px}
+.mockView .sheetRow .expression{overflow-wrap:anywhere}
+.paperClock,.clockReadout,.mockNav{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.paperClock{margin:18px 0;padding:16px 27px;background:#fff;border:1px solid #d1ddfa;border-radius:16px;box-shadow:0 6px 16px #173a9708}
+.paperClock.running{position:sticky;top:6px;z-index:3;box-shadow:0 5px 16px #19387016}
+.clockReadout{justify-content:start;color:#435980;font-size:.96rem}
+.clockReadout strong{font-size:2.4rem;line-height:1.15;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#183d99}
+#mockPage,#mockTotal{font:700 1rem DM,Arial,sans-serif;background:white;border-radius:10px;border:1px solid #acbee7;color:var(--ink);height:44px;padding:0 10px}
+#mockPage{cursor:pointer}
+#mockPage:focus-visible{outline:3px solid #538cde;outline-offset:3px}
+.mockKey .lookupRow summary{grid-template-columns:44px minmax(0,1fr) 22px}
+.mockKey .lookupRow strong small{display:block;font-weight:400;font-size:.86rem}
+.mockNav{margin:18px 0}
+#mockMark{margin:24px 0 0;padding:22px}
+#mockMark p{margin:6px 0 14px;color:var(--muted)}
+#mockTotal{width:98px}
+#mockMark label{font-weight:bold}
+@media(max-width:665px){
+ .mockView .sheetIntro .btn{flex-grow:1;padding-inline:12px}
+ .mockView .sheetRow{grid-template-columns:36px minmax(0,1fr) auto;padding:16px 12px;gap:10px}
+ .mockView .sheetRow .expression{font-size:1.18rem}
+ .mockView .cells small{font-size:.68rem}
+ .paperClock{padding:14px 15px;gap:7px}
+ .clockReadout{flex-direction:column;align-items:flex-start;gap:1px;font-size:.8rem}
+ .clockReadout strong{font-size:1.84rem}
+ .paperClock .actions{gap:4px}
+ .paperClock .actions .btn{padding:8px 10px}
+ .mockKey .lookupRow summary{grid-template-columns:36px minmax(0,1fr) 18px}
+ .mockKey .lookupHeader .actions{gap:8px}
+ #mockMark{padding:18px}
+}
+@media(max-width:420px){
+ .paperClock .actions .btn svg{display:none}
+ .paperClock .actions .btn{padding:7px}
+ .paperClock{padding:12px}
+ .mockView .sheetRow>small{grid-column:1;grid-row:1;align-self:start;margin-top:35px;text-align:center;padding:0;font-size:.8rem}
+ .mockView .sheetRow{grid-template-columns:36px minmax(0,1fr);column-gap:9px}
+ .mockView .sheetRow .taskBody{grid-column:2}
+ .mockView .partLetter{grid-area:1/1}
+}
+@media print{
+ .mockPrint .paperPage{padding:12mm 15mm 5mm 22mm}
+ .mockPrint .printBody{grid-template-rows:repeat(var(--parts),minmax(0,1fr))}
+ .mockPrint .examInstruction{margin:3mm 0 6mm}
+ .mockPrint .examFoot{margin-top:7mm}
+ .mockPrint div.printRow{grid-template-columns:11mm minmax(0,1fr) 10mm}
+ .mockPrint .printTask{line-height:1.38}
+ .mockPrint .examShape{margin-top:3mm}
+ .mockCells{width:100%;border-collapse:collapse;table-layout:fixed}
+ .mockCells th,.mockCells td{border:1px solid black;text-align:center;height:8mm}
+ .mockCells td{height:20mm}
+}
