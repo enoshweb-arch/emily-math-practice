@@ -1,0 +1,81 @@
+// Only completed attempts are synced. Device-local drafts and working notes stay here.
+const url='https://xjmsrfkrqxocnrtogqip.supabase.co/functions/v1/maths-meadow-progress'
+const profile='meadow.private.v1', encoder=new TextEncoder()
+function b64(bytes){
+ let s=''
+ for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
+ return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+}
+const un64=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+export function deviceCode(make=false){
+ try{
+  let code=localStorage.getItem(profile)
+  if(!code&&make){
+    code=b64(crypto.getRandomValues(new Uint8Array(32)))
+    localStorage.setItem(profile,code)
+  }
+  return code
+ }catch{return null}
+}
+async function identity(code){
+ if(!code||!/^[A-Za-z0-9_-]{43}$/.test(code)||b64(un64(code))!==code)throw new Error('code')
+ const key=await crypto.subtle.importKey('raw',un64(code),'AES-GCM',false,['encrypt','decrypt'])
+ const hash=await crypto.subtle.digest('SHA-256',encoder.encode('meadow:profile:v1:'+code))
+ const auth=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+ return {key,auth}
+}
+async function packet(key,text){
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encoder.encode(text))
+ const bytes=new Uint8Array(data.byteLength+12)
+ bytes.set(iv);bytes.set(new Uint8Array(data),12)
+ return b64(bytes)
+}
+async function request(auth,params){
+ const abort=new AbortController(), t=setTimeout(()=>abort.abort(),12000)
+ try{
+  const res=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
+   signal:abort.signal,headers:{'Content-Type':'application/json','X-Meadow-Auth':auth},body:JSON.stringify(params)})
+  if(res.status===409)return null
+  if(!res.ok)throw Error('service')
+  return await res.json()
+ }finally{clearTimeout(t)}
+}
+const pack=rows=>JSON.stringify(rows.map(({work,...rest})=>rest))
+export function mergeResults(local,remote){
+ const merged=new Map()
+ for(const item of [...remote,...local])merged.set(item.finished,item)
+ return [...merged.values()].sort((a,b)=>b.finished-a.finished).slice(0,60)
+}
+export async function sync(rows,linkCode=null){
+ const code=linkCode||deviceCode(!!rows.length)
+ if(!code)return null
+ const {key,auth}=await identity(code)
+ for(let i=0;i<3;i++){
+  const {revision,ciphertext}=await request(auth,{action:'read'})
+  if(!revision&&linkCode)throw Error('empty')
+  let prior='[]'
+  if(revision){
+    const bytes=un64(ciphertext)
+    const payload=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
+    prior=new TextDecoder().decode(payload)
+  }
+  const remote=JSON.parse(prior)
+  if(!Array.isArray(remote)||remote.length>60||!remote.every(v=>v&&Number.isSafeInteger(v.finished)&&Number.isInteger(v.seed)&&['test','practice'].includes(v.mode)))throw Error('data')
+  for(const r of remote){
+   if(!(r.topic===null||Number.isInteger(r.topic)&&r.topic>=1&&r.topic<=16)||
+      ![r.pct,r.earned,r.total].every(n=>Number.isFinite(n)&&n>=0&&n<=100)||
+      !(r.keys===null||Array.isArray(r.keys)&&r.keys.length<=69&&r.keys.every(k=>typeof k==='string'&&/^[0-9]{1,2}:[0-6]$/.test(k)))||
+      !r.answers||typeof r.answers!=='object'||!Object.values(r.answers).every(a=>Array.isArray(a)&&a.every(v=>v===null||typeof v==='string'&&v.length<=84)))throw Error('data')
+   r.work={}
+  }
+  const merged=mergeResults(rows,remote),text=pack(merged)
+  if(prior!==text){
+   const updated=await request(auth,{action:'save',revision,ciphertext:await packet(key,text)})
+   if(!updated)continue
+  }
+  if(linkCode)localStorage.setItem(profile,code)
+  return merged
+ }
+ throw Error('retry')
+}
