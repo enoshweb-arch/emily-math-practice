@@ -65,7 +65,9 @@ export async function sync(rows,linkCode=null){
   for(const r of remote){
    if(!(r.topic===null||Number.isInteger(r.topic)&&r.topic>=1&&r.topic<=16)||
       ![r.pct,r.earned,r.total].every(n=>Number.isFinite(n)&&n>=0&&n<=100)||
-      !(r.keys===null||Array.isArray(r.keys)&&r.keys.length<=69&&r.keys.every(k=>typeof k==='string'&&/^[0-9]{1,2}:[0-6]$/.test(k)))||
+      !(r.keys===null||Array.isArray(r.keys)&&r.keys.length<=69&&r.keys.every(k=>typeof k==='string'&&/^[0-9]{1,2}:[0-9]$/.test(k)))||
+      (r.draws!=null&&(!Array.isArray(r.draws)||r.draws.length!==16||!r.draws.every((v,i)=>
+        r.topic&&r.topic!==i+1?v===null:Array.isArray(v)&&v.length===(r.topic?10:[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2][i])&&v.every(n=>Number.isInteger(n)&&n>0&&n<=4000000009))))||
       !r.answers||typeof r.answers!=='object'||!Object.values(r.answers).every(a=>Array.isArray(a)&&a.every(v=>v===null||typeof v==='string'&&v.length<=84)))throw Error('data')
    r.work={}
   }

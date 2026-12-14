@@ -72,6 +72,12 @@ export function check(q,value){
    let a=poly(s),b=poly(target)
    if(!same(a,b)){
      if(s.includes('^')&&!target.includes('^'))return result(false,'Check the power. Adding copies keeps the same letter. Only multiplying a letter by itself makes a square.')
+     if(q.rank){
+       if(q.id===1&&q.rank===1&&!Object.keys(a).some(Boolean))return result(false,'You have entered a number. These are copies of a letter, so keep the letter after adding the coefficients.')
+       if(q.id===6&&b['']&&!a[''])return result(false,'Check the constant. Every term inside the bracket must be multiplied, including the one without a letter.')
+       if(q.prefix==='P'&&b['']&&!a[''])return result(false,'Include the numbers on the sides too. The perimeter counts both the letters and the plain numbers.')
+       return result(false,q.tip||q.steps[0][0])
+     }
      if(q.id===1&&q.part==='b')return result(false,'The last b is one more b. Include its hidden coefficient of 1.')
      if(q.id===1&&['c','f'].includes(q.part))return result(false,'Arrange the terms into matching groups first. Carry the sign in front of every term with it.')
      if(q.id===2&&q.part==='d')return result(false,'Twice means multiply by 2. Take the smaller number away from that result.')
@@ -100,7 +106,27 @@ export function check(q,value){
    return NaN
  }
  if(!(Math.abs(parse(s)-parse(target))<1e-9)){
-   if(q.id===9&&Math.abs(parse(s)*100-parse(target))<1e-8)return result(false,'You have the decimal. Multiply by 100 to get the percentage.')
+   if(q.id===9&&q.unit==='%'&&Math.abs(parse(s)*100-parse(target))<1e-8)return result(false,'You have the decimal. Multiply by 100 to get the percentage.')
+   if(q.rank){
+     const typed=parse(s),expected=parse(target)
+     if(!Number.isFinite(typed))return result(false,'Enter only the final value. For a mixed number leave a space between the whole and the fraction, like 2 1/3.')
+     if(q.id===4&&typed===-expected)return result(false,'The size is right. Check the signs when you substitute, especially before a negative number.')
+     if(q.id===7&&q.rank<=2){
+       const [,l,w]=q.diagram
+       if(q.rank===1&&typed===2*(l+w))return result(false,'That is the distance around the rectangle. For the area, count the squares inside by multiplying length by width.')
+       if(q.rank===2&&typed===l*w)return result(false,'That is the area. To find the perimeter, add the four edges, including both lengths and both widths.')
+     }
+     if(q.id===9&&q.unit!=='%'&&Math.abs(typed-expected*100)<1e-8)return result(false,'You have the percentage. Divide by 100 to find its value as a decimal or fraction.')
+     if(q.id===8&&q.diagram?.[0]==='bars'){
+       const parts=q.diagram.slice(1)
+       const sum=parts.reduce((a,[n])=>a+n,0),bottom=parts.reduce((a,[,d])=>a+d,0)
+       if(Math.abs(typed-sum/bottom)<1e-8)return result(false,'The denominator tells you the size of each piece. Match the piece sizes first, then combine only the numerators.')
+     }
+     if(expected>1&&typed<1&&Math.abs(expected%1-typed)<1e-8&&q.kind==='fraction')return result(false,'The fractional part is right. Remember to include the whole units in front of it.')
+     if(q.id===16&&q.rank===4&&typed===expected*2)return result(false,'You found the total of the two equal sides. Halve that length to get one side.')
+     if(q.id===16&&q.rank===1&&typed*3===expected)return result(false,'That is the length of one side. Go around the whole triangle, counting the three equal sides.')
+     return result(false,q.tip||q.steps[0][0])
+   }
    if(q.id===8&&q.part==='f')return result(false,'Look at the last sign. You need to subtract the last fraction after making the denominators match.')
    if(q.id===10&&q.part==='c')return result(false,'Start with the part divided by the whole class. Multiply that result by 100.')
    if(q.id===4&&Math.abs(parse(s)+parse(target))<1e-8)return result(false,'Your size is right. Check the negative sign when you substitute b.')

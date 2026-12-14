@@ -12,45 +12,43 @@ const paths={
  star:'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
  grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
  trophy:'M6 3H18V9A6 6 0 1 1 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M7 21H17',
- leaf:'M20 3Q18 5 10 5C-1 6 3 23 13 19Q23 16 20 3ZM3 21L15 10',
+ levels:'M4 20V15h2v5z M11 20V10h2v10z M18 20V4h2v16z',
+ lock:'M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10M8 10V7A4 4 0 0 1 16 7V10M12 14V17',
 }
 export const icon=(name,size=20)=>'<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'
-const letter=(x,y,s,c='#24473e',z=30)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" stroke="none" font-size="'+z+'" font-family="Nunito,sans-serif" text-anchor="middle" font-weight="700">'+s+'</text>'
-const tile=(x,y,a,c,t,ink)=>'<g transform="translate('+x+' '+y+') rotate('+a+' 21 21)"><rect x="0" y="4" width="42" height="42" rx="9" fill="'+ink+'"/><rect width="42" height="42" rx="9" fill="'+c+'"/><path d="M5 10Q5 5 10 5H25" stroke="#fff" opacity=".55" fill="none"/>'+letter(21,30,t,ink,31)+'</g>'
-const pie=(x,y,scale,c)=>'<g transform="translate('+x+' '+y+') scale('+scale+')"><circle r="29" fill="#fffdf2"/><path d="M0 0V-29A29 29 0 1 1 -29 0Z" fill="'+c+'"/><path d="M0 29V0H29" fill="none"/></g>'
-const art=[
- tile(14,14,-13,'#c4b2ff','x','#493974')+tile(60,43,11,'#a7dfc7','y','#265b52')+letter(86,33,'+','#7e5bc1',32)+letter(37,86,'=','#7e5bc1',28),
- '<g transform="rotate(-9 53 41)"><path d="M38 14H63Q83 14 83 35T63 55H44L26 67L29 54C5 50 7 14 38 14Z" fill="#7dc9fa"/><path d="M27 29H65M27 39H46" stroke="#fff" stroke-width="5"/></g><g transform="rotate(8 78 66)"><path d="M63 43H87C112 43 115 75 97 80L99 92L82 82H63C37 82 37 43 63 43Z" fill="#ffcb61"/>'+letter(76,73,'2x','#704721',27)+'</g>',
- '<g transform="rotate(12 56 52)"><rect x="26" y="10" width="65" height="84" rx="11" fill="#c87956"/><rect x="24" y="6" width="65" height="83" rx="11" fill="#ffae88"/><rect x="32" y="15" width="49" height="21" rx="4" fill="#fffde9"/>'+letter(56,31,'123','#54524e',16)+Array.from({length:9},(_,i)=>'<rect x="'+(32+i%3*17)+'" y="'+(44+Math.floor(i/3)*13.5)+'" rx="2.5" width="12" height="9" fill="'+(i===8?'#ffda56':'#fffdf3')+'" stroke-width="1.8"/>').join('')+'</g>',
- tile(11,11,-9,'#8cddbe','a','#21564c')+tile(64,45,9,'#ffcf67','3','#7b5525')+'<path fill="none" d="M70 16q25 0 24 17l-6-4m6 4 5-7M51 82Q25 85 26 70l-5 6m5-6 6 4"/>',
- '<g transform="rotate(-9 60 50)"><rect x="22" y="9" width="62" height="82" rx="6" fill="#fffef7"/><path d="M34 50H68M34 60H67M34 70H54" stroke="#95add2" stroke-width="4"/>'+letter(53,36,'C =','#336794',22)+'</g><g transform="translate(86 54) rotate(27)"><path fill="#ffcb5a" d="M-7-35H7V25L0 38L-7 25Z"/><path d="M-7 25H7L0 38Z" fill="#fff4d4"/><rect x="-7" y="-37" width="14" height="12" rx="3" fill="#ff9487"/></g>',
- '<g transform="rotate(-7 59 50)"><rect x="7" y="27" width="104" height="50" fill="#fff6ed" rx="15"/>'+letter(59,61,'2(x+3)','#98486e',28)+'<path d="M22 25Q33 2 52 25L46 22M23 22Q60-12 86 24L78 22" fill="none" stroke="#ca567b"/></g>',
- '<g transform="rotate(-9 58 54)"><path fill="#89d5bc" d="M10 25H105V83H10Z"/><path d="M10 72H21V83M66 25V83" stroke-dasharray="4 4"/>'+letter(38,61,'x','#1a5c4d',26)+letter(84,61,'5','#1a5c4d',21)+'</g>',
- pie(40,40,.94,'#ffa494')+pie(80,69,.9,'#ffd65f'),
- '<rect x="18" y="12" width="66" height="66" rx="7" fill="#fff"/><path d="M18 45H84V78H18Z" fill="#ac9de8"/><path d="M18 29H84M18 61H84M35 12V78M51 12V78M68 12V78" fill="none" stroke-width="1.8"/><circle cx="83" cy="68" r="23" fill="#ffe085"/>'+letter(83,77,'%','#835518',25),
- '<g transform="rotate(-12 60 50)"><path d="M14 47L52 11H96Q102 11 102 17V54L63 93Q58 98 52 93L14 57Q9 52 14 47Z" fill="#ffaeaa"/><circle cx="86" cy="27" r="6" fill="white"/>'+letter(56,67,'%','#853946',39)+'</g>',
- tile(10,10,-11,'#ffe394','½','#705126')+tile(64,47,8,'#a9d1fa','⅓','#26557a')+letter(86,34,'×','#26557a'),
- pie(38,53,1.04,'#ffbb55')+pie(82,53,.95,'#ac9de8'),
- '<path d="M12 68Q29 30 50 50T101 55" stroke-dasharray="4 5" stroke-width="4" fill="none"/><ellipse cx="20" cy="79" rx="13" ry="6" fill="#9ad8a1"/><path d="M20 77V22L60 36L20 48Z" fill="#fb957f"/><path d="M88 66Q54 19 88 19T88 66" fill="#fac553"/><circle cx="88" cy="35" r="6" fill="white"/>',
- '<ellipse cx="58" cy="82" rx="51" ry="8" fill="#94d6ca"/><path d="M18 40H98V79Q56 89 18 79Z" fill="#ffd090"/><path d="M18 61Q55 69 98 61" stroke="#fff8ed" stroke-width="8"/><path d="M18 42Q19 31 55 31T98 42V52Q91 64 82 52T65 53T45 53T30 52T18 52Z" fill="#ffada8"/><path d="M52 38V16H63V38" fill="#fffdf4"/><path d="M58 18Q47 15 59 3Q68 18 58 18" fill="#ffd34b"/>',
- '<path d="M39 17Q56 37 75 17L106 34L92 55L83 50V85H30V50L19 55L6 34Z" fill="#8ccbf3"/><path d="M40 19Q57 53 76 19M32 75H81" fill="none" stroke="white" stroke-width="5"/>',
- '<path d="M57 15L105 84H10Z" fill="#bea8f9"/>'+letter(56,65,'x','#514174')+'<path d="M25 43L41 19M74 20L92 46" stroke="#7357b5" stroke-width="2.5"/>'
-]
-export function drawing(id){return '<svg class="art" aria-hidden="true" viewBox="0 0 118 103" stroke="var(--stroke)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><path d="M101 6q1 8 7 8-6 1-7 8-2-7-8-8 6 0 8-8" fill="#ffcc44" stroke="none"/><circle cx="10" cy="79" r="3.1" fill="var(--accent)" opacity=".55" stroke="none"/>'+art[id-1]+'</svg>'}
+const letter=(x,y,s,c='#172655',z=30)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" stroke="none" font-size="'+z+'" font-family="Nunito,sans-serif" text-anchor="middle" font-weight="700">'+s+'</text>'
+export function drawing(id){
+ const x=(id-1)%4*100/3,y=Math.floor((id-1)/4)*100/3
+ return '<span class="art" aria-hidden="true" style="background-position:'+x+'% '+y+'%"></span>'
+}
 const chunks=(items)=>'<div class="chunks">'+items.map(([tag,v],i)=>'<div class="piece c'+i%3+'"><small>'+tag+'</small><strong>'+math(v)+'</strong></div>').join('')+'</div>'
 function bars(n,d){
  return '<div class="bar" style="--n:'+d+'">'+Array.from({length:d},(_,i)=>'<i class="'+(i<n?'paint':'')+'"></i>').join('')+'</div>'
 }
 function shape(isTri,a,b,explain){
- let v=isTri?'<path d="M175 15L76 135H287Z" stroke-width="4" stroke="#20836e" fill="#cff2da"/>'+letter(76,65,'(2x + '+a+') cm','#215e53',16)+letter(286,65,'(x + '+b+') cm','#215e53',16)+letter(181,159,'3x cm','#215e53',16):
- '<rect x="45" y="21" width="211" height="105" fill="#cff2da" stroke-width="4" stroke="#20836e"/>'+letter(151,152,a+' cm','#215e53',17)+letter(302,81,b+' cm','#215e53',17)+(explain&&isNaN(+a)?'<path d="M173 23V124" stroke="#20836e" stroke-dasharray="5 4" stroke-width="2"/>'+letter(106,80,'x')+letter(216,80,String(a).match(/\d+/)[0]):'')
+ let v=isTri?'<path d="M175 15L76 135H287Z" stroke-width="4" stroke="#3564db" fill="#d9e7ff"/>'+letter(76,65,'(2x + '+a+') cm','#173c98',16)+letter(286,65,'(x + '+b+') cm','#173c98',16)+letter(181,159,'3x cm','#173c98',16):
+ '<rect x="45" y="21" width="211" height="105" fill="#d9e7ff" stroke-width="4" stroke="#3564db"/>'+letter(151,152,a+' cm','#173c98',17)+letter(302,81,b+' cm','#173c98',17)+(explain&&isNaN(+a)?'<path d="M173 23V124" stroke="#3564db" stroke-dasharray="5 4" stroke-width="2"/>'+letter(106,80,'x')+letter(216,80,String(a).match(/\d+/)[0]):'')
  return '<svg class="shape" viewBox="0 0 360 170" aria-label="'+(isTri?'Triangle with sides 2x plus '+a+', x plus '+b+' and 3x':'Rectangle of length '+a+' and width '+b)+' centimetres" role="img">'+v+'</svg>'
 }
 export function visual(item,explain=true){
  let [type,...args]=item.diagram||[],[a,b,c]=args
+ if(type==='box'||type==='triangle'){
+  const tri=type==='triangle'
+  const label=(x,y,t)=>letter(x,y,t+' cm','#173c99',16)
+  const equal=tri&&typeof a==='number'&&a===b&&b===c
+  const body=equal?'<path d="M190 10L115 140H265Z"/>'+label(92,73,a)+label(288,73,b)+label(190,168,c):tri?'<path d="M190 16L87 140H293Z"/>'+label(69,73,a)+label(311,73,b)+label(190,168,c):
+   '<rect x="46" y="18" width="214" height="116"/>'+label(153,163,a)+label(318,80,b)
+  return '<div class="visual"><svg role="img" aria-label="'+(tri?'Triangle':'Rectangle')+' with lengths in cm, '+args.join(', ')+'" class="shape" viewBox="0 0 380 180" stroke="#3465ea" fill="#dce9ff" stroke-width="3" stroke-linejoin="round">'+body+'</svg><small>Diagram not to scale</small></div>'
+ }
  if(!explain&&type!=='rect'&&type!=='tri')return ''
  let content=''
  switch(type){
+ case 'route':content='<div class="routeparts">'+a.map((leg,i)=>'<b class="'+(b[i-1]==='-'?'minus':'')+'">'+(i?math(b[i-1])+' ':'')+math(leg)+' km</b>').join('')+'</div>';break
+ case 'shares':{
+  const colors=['#6293ef','#ad90eb','#ffbb6c']
+  content='<div class="stripe">'+b.map(([,n],i)=>'<div style="width:'+100*n/a+'%;background:'+colors[i]+'"></div>').join('')+'</div><div class="keyline">'+b.map(([name,n],i)=>'<b><i style="background:'+colors[i]+'"></i>'+n+' '+name+'</b>').join('')+'</div>'
+  break
+ }
  case 'tiles':content='<div class="tileline">'+[a,b].map((n,i)=>'<div class="tiles c'+i+'">'+'<i>a</i>'.repeat(n)+'</div>').join('<b>+</b>')+'</div>';break
  case 'chunks':content=chunks(args);break
  case 'equal':content='<b>'+a+' km</b>'+chunks(Array.from({length:b},(_,i)=>['Hour '+(i+1),c+' km']));break
@@ -93,7 +91,7 @@ function explainPic(item,picture){
  if(type==='rect'&&item.id===7){
   let num=Number(a.match(/\d+/)[0])
   const area='<div>'+shape(false,a,b,true)+'</div>'+row([b+'x',1],'+',[b*num,2])+label('Area in cm²')
-  const perim=shape(false,a,b,false).replace('#cff2da','#fff').replace('stroke-width="4"','stroke-width="8" stroke-dasharray="12 3"')+label('Perimeter in cm')+row([a,1],'+',[b,2],'+',[a,1],'+',[b,2])
+  const perim=shape(false,a,b,false).replace('#d9e7ff','#fff').replace('stroke-width="4"','stroke-width="8" stroke-dasharray="12 3"')+label('Perimeter in cm')+row([a,1],'+',[b,2],'+',[a,1],'+',[b,2])
   return item.part==='c'?swapPic(perim,area,'Shade the area','Trace the perimeter'):swapPic(area,perim,'Trace the perimeter','Shade the area')
  }
  if(type==='tri'){
@@ -113,7 +111,7 @@ function explainPic(item,picture){
  if(type==='product'&&a[1][1]===1){
   let [[top,bot],[whole]]=a
   const groups='<div class="groups">'+Array.from({length:bot},(_,i)=>'<span class="'+(i<top?'taken':'')+'">'+whole/bot+'</span>').join('')+'</div>'
-  return swapPic(groups+label(bot+' groups of '+whole/bot),groups+label('Take '+top+' × '+whole/bot+' = '+item.answer),'Count the green groups')
+  return swapPic(groups+label(bot+' groups of '+whole/bot),groups+label('Take '+top+' × '+whole/bot+' = '+item.answer),'Count the blue groups')
  }
  if(type==='mixed'){
    let n=a*c+b
