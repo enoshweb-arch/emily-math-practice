@@ -1,4 +1,4 @@
-import {createSet} from './drills.js?v=4'
+import {createSet,materialize,fingerprint} from './drills.js?v=6'
 import {math,esc} from './maths.js?v=4'
 
 export const stages=['Warm Up','Core Skills','Challenge']
@@ -6,7 +6,24 @@ export const part=n=>'abcd'[(n-1)%4]+')'
 export const stageIndex=n=>Math.floor((n-1)/4)
 export const total=stages.length*4
 export const percentage=n=>Math.round(1000*n/total)/10
+// Code format 1 reserves 1,000,000 to 8,999,999 for 16 topics × 500,000 seeds.
+// The Damm check digit catches single-digit errors and adjacent swaps in the sheet number.
+const rows=['0317598642','7092154863','4206871359','1750983426','6123045978',
+ '3674209581','5869720134','8945362017','9438617205','2581436790']
+function checkDigit(digits){
+ let digit=0
+ for(const c of digits)digit=Number(rows[digit][Number(c)])
+ return digit
+}
+const seedsPerTopic=500000,base=1000000
+function codeV1(s){
+ const digits=String(base+16*(s.seed-1)+s.topic-1)
+ return digits.slice(0,4)+' '+digits.slice(4)+checkDigit(digits)
+}
+export const pageCode=(s,page)=>paperID(s)+(page?'-'+page:'')
 export function paperID(s){
+ if(s.codeVersion===1)return codeV1(s)
+
  // Use the original byte order so old results keep the same paper number.
  const draws=s.draws[s.topic-1]
  const bytes=new Uint8Array(1+4*draws.length),view=new DataView(bytes.buffer)
@@ -18,11 +35,43 @@ export function paperID(s){
  return (h>>>0).toString(16).toUpperCase().padStart(8,'0').slice(0,6)
 }
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
-export function newSheet(topic,recent){
- const seed=randomSeed()
- return {mode:'practice',worksheet:true,topic,seed,draws:createSet(seed,topic,recent,total),keys:null,
+// Do not use the student's history during decoding. If an exercise has appeared
+// recently, pick a different whole set at creation time, never change an individual draw.
+function buildV1(topic,seed){
+ return {mode:'practice',worksheet:true,topic,seed,codeVersion:1,draws:createSet(seed,topic,[],total),keys:null,
   started:Date.now(),deadline:0,at:0,checked:false,answers:{},work:{},
   selfMark:{correct:null,wrong:[],hard:[]}}
+}
+export function newSheet(topic,recent=[]){
+ const last=recent.filter(s=>s&&s.topic===topic&&!s.keys).slice(0,3)
+ const seen=last.map(s=>new Set(materialize(s)[topic-1].items.map(fingerprint)))
+ let best,lowest=Infinity
+ for(let i=0;i<80;i++){
+  const seed=1+randomSeed()%seedsPerTopic
+  if(last.some(s=>s.codeVersion===1&&s.seed===seed))continue
+  const candidate=buildV1(topic,seed)
+  if(!last.length)return candidate
+  const keys=materialize(candidate)[topic-1].items.map(fingerprint)
+  const overlap=seen.reduce((sum,set,j)=>sum+(j?1:32)*keys.filter(k=>set.has(k)).length,0)
+  if(!overlap||i>=10&&overlap<32)return candidate
+  if(overlap<lowest){lowest=overlap;best=candidate}
+ }
+ return best||buildV1(topic,1+last.length)
+}
+export function lookupCode(value,legacy=[]){
+ const input=String(value).trim().toUpperCase().replace(/[\s\u200e\u200f]/g,'').replace(/[‐‑–−]/g,'-')
+ const old=/^([A-F0-9]{6})(?:-?([1-3]))?$/.exec(input)
+ if(old){
+  const sheet=legacy.find(s=>s?.selfMark&&!s.codeVersion&&paperID(s)===old[1])
+  if(sheet)return {sheet,page:Number(old[2]||0)}
+  if(input.length===6||/[A-F]/.test(input))return {error:'Older sheet numbers only work in a browser that still has the original worksheet or its saved score.'}
+ }
+ const parts=/^(\d{4})-?(\d{4})(?:-?([1-3]))?$/.exec(input)
+ if(!parts)return {error:'Enter the 8 digits on the sheet. Add 1, 2 or 3 for a single page.'}
+ const id=parts[1]+parts[2],number=Number(id.slice(0,7))-base
+ if(number<0||number>=16*seedsPerTopic||checkDigit(id)!==0)return {error:'That code doesn’t match. Check the digits at the bottom of the printed page.'}
+ const topic=number%16+1,seed=Math.floor(number/16)+1
+ return {sheet:buildV1(topic,seed),page:Number(parts[3]||0)}
 }
 export function similar(s,recent){
  const seed=randomSeed(), ranks=s.draws[s.topic-1].map(draw=>draw%10)
@@ -87,7 +136,7 @@ function printRow(q){
 }
 // A separate questions-only version is used even while the key is open.
 export function printPages(s,items){
- const id=paperID(s),topic=s.topic
+ const topic=s.topic
  return '<div class="paperPrint" aria-hidden="true">'+stages.map((name,i)=>{
   const qs=items.slice(i*4,i*4+4), grid=qs.every(q=>q.cells)
   const italic=[8,11,13,14].includes(topic)||topic===12&&i>0
@@ -96,7 +145,7 @@ export function printPages(s,items){
     <div class="examInstruction">${grid?'Complete the table below. Give fractions in their simplest form.':instruction[topic]}${italic?'<br><i>Give your answers in the simplest form and as mixed numbers where necessary.</i>':''}</div>
     <div class="printBody">${grid?conversion(qs):qs.map(printRow).join('')}</div>
     <b class="examTotal">(Total: 4 marks)</b>
-    <div class="examFoot"><span>Sheet ${id}</span>- ${i+1} -</div>
+    <div class="examFoot"><span>Page code <b>${pageCode(s,i+1)}</b></span>- ${i+1} -<small>Maths Meadow · Answers</small></div>
   </section>`
  }).join('')+'</div>'
 }

@@ -400,7 +400,7 @@ export function materialize(s){
    return {...q,number:j+1,key:t.id+':'+j,part:s.topic?String(j+1):t.items[j].part,points:s.topic?1:t.items[j].points,practice:!!s.topic}
  })}))
 }
-const fingerprint=q=>JSON.stringify(q.rank&&[13,14,15].includes(q.id)?
+export const fingerprint=q=>JSON.stringify(q.rank&&[13,14,15].includes(q.id)?
   [q.id,q.rank,q.p.match(/[0-9/]+/g)]:
   [q.p,q.expr||'',q.diagram,q.cells?.[q.given]?.answer])
 // Four ascending exercises per stage. Rotate the extra skill in the two shorter stages.

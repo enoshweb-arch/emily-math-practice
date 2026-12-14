@@ -3,7 +3,9 @@
 .sheetIntro p,.tally p{color:#364d78;max-width:700px;margin:10px 0 0}
 .sheetIntro .actions{margin-top:20px}
 .sheetIntro [data-do=resheet]{margin-left:auto}
-#printStatus:not(:empty){margin-top:15px;font-size:.94rem;color:#294370}
+ .codeHint{display:flex;align-items:flex-start;gap:7px;margin-top:16px;font-size:.94rem;color:#294370}
+.codeHint svg{margin-top:2px}
+.codeHint a{font-weight:bold;color:#234cb5;text-decoration:underline;text-underline-offset:3px}
 .sheetGroup h2,.keyBar,.keyLine,.flags,.flags label,.tallyActions,.sheetBottom{display:flex;align-items:center}
 .sheetGroup h2{font-size:1.43rem;justify-content:space-between;margin:30px 0 13px}
 .sheetGroup h2 small{font-size:.93rem;letter-spacing:0;font-weight:400;color:var(--muted)}
@@ -121,5 +123,82 @@
  .examTable tr>:last-child{text-align:right}
  .examTotal{font-size:11pt}
  .examFoot{margin-top:12mm;text-align:center;position:relative;left:-3.5mm;font-size:10pt}
- .examFoot span{position:absolute;left:3.5mm;font-size:8.5pt}
+ .examFoot span{position:absolute;left:3.5mm;font-size:10pt}
+ .examFoot b{letter-spacing:.35pt;font-size:11pt;font-variant-numeric:tabular-nums}
+ .examFoot small{position:absolute;right:-3.5mm;color:black;font-size:9pt}
 }
+
+/* Answer lookup from the printed page footer. */
+.answerLookup{max-width:860px}
+.answerLookup .eyebrow{display:flex;align-items:center;gap:7px}
+.answerLookup h1{font-size:clamp(1.75rem,4vw,2.2rem)}
+.answerLookup h2{outline:none;font-size:clamp(1.4rem,3vw,1.77rem)}
+.answerLookup .sheetIntro{padding:27px 32px}
+#lookupForm{display:flex;align-items:end;gap:12px;margin-top:20px;max-width:570px}
+#lookupForm>div{flex:1;min-width:0}
+#lookupForm label{display:block;font-weight:bold;margin:0 0 6px}
+#lookupForm .btn{min-height:54px}
+#pageCode{width:100%;height:54px;background:#fff;border:1px solid #aebfe7;padding:0 15px;border-radius:10px;font-size:1.35rem;font-weight:bold;font-variant-numeric:tabular-nums;letter-spacing:.065em;min-width:0}
+#pageCode::placeholder{font-weight:400;color:#697b9a}
+#pageCode[aria-invalid=true]{border-color:#b52f45}
+#codeHint,.answerHint{font-size:.94rem;color:#475c80;line-height:1.45}
+#codeError{color:#98283a;font-weight:700}
+#codeError:empty{display:none}
+#foundAnswers{scroll-margin-top:16px}
+.lookupHeader,.answerGroup h3,.lookupEnd{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.lookupHeader{margin:28px 0 8px}
+.lookupHeader>div:first-child{flex:1;min-width:240px}
+.pageTabs{display:flex;align-items:center;justify-content:center;gap:3px;background:#e6ecfa;border-radius:12px;padding:4px}
+.pageTabs a{font-size:.92rem;font-weight:bold;padding:10px 13px;color:#415781;min-height:42px;border-radius:9px;white-space:nowrap;line-height:1.5;text-align:center;flex:1}
+.pageTabs a:hover{background:#ffffffa8}
+.pageTabs a[aria-current]{background:var(--blue);color:#fff;box-shadow:0 1px 5px #142a7726}
+.answerGroup h3{margin:21px 0 12px;font-size:1.24rem;gap:8px}
+.answerGroup h3 small{font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums}
+.lookupRow+.lookupRow{border-top:1px solid var(--line)}
+.lookupRow summary{display:grid;grid-template-columns:34px minmax(0,1fr) 22px;gap:18px;align-items:center;padding:15px 22px;list-style:none;border-radius:13px}
+.lookupRow summary::-webkit-details-marker{display:none}
+.lookupRow summary:hover,.lookupRow[open] summary{background:#f7faff}
+.lookupRow strong{font-size:1.33rem;color:#163d95;overflow-wrap:anywhere;line-height:1.4}
+.unfold{display:grid;place-items:center;position:relative;width:20px;height:20px}
+.unfold:before,.unfold:after{content:"";position:absolute;width:14px;height:2px;border-radius:2px;background:#37527d}
+.unfold:after{transform:rotate(90deg)}
+.lookupRow[open] .unfold:after{display:none}
+.lookupDetails{padding:17px 40px 10px 74px}
+.lookupDetails .visual,.lookupDetails .cells{max-width:470px;margin:12px 0}
+.lookupDetails .expression{font-size:1.38rem;margin-top:6px}
+.lookupDetails h3{font-size:1.05rem}
+.lookupEnd{justify-content:center;margin-top:20px}
+@media(min-width:666px) and (max-width:820px){
+ .topbar{gap:10px}
+ .topbar nav{gap:16px}
+ .topbar nav svg{display:none}
+}
+@media(max-width:665px){
+ .answerLookup .sheetIntro{padding:19px}
+ #lookupForm{margin-top:15px;gap:9px}
+ #lookupForm .btn{font-size:.94rem;padding:10px 12px}
+ #lookupForm .btn svg{display:none}
+ #pageCode{padding:0 10px;font-size:1.15rem;letter-spacing:.03em}
+ .lookupHeader{margin:22px 0 10px}
+ .pageTabs{width:100%;min-width:0;gap:2px}
+ .pageTabs a{padding:10px 4px;font-size:.9rem}
+ .answerGroup h3{font-size:1.1rem}
+ .answerGroup h3 small{font-size:.86rem}
+ .lookupRow summary{gap:12px;padding:13px 15px;grid-template-columns:30px minmax(0,1fr) 20px}
+ .lookupRow strong{font-size:1.16rem}
+ .lookupDetails{padding:15px 16px 3px}
+ .lookupDetails .expression{font-size:1.15rem}
+}
+@media(max-width:510px){
+ .topbar nav a svg{display:none}
+ .topbar nav a{padding:0 1px;font-size:.89rem;white-space:nowrap}
+ #lookupForm{display:grid;grid-template-columns:minmax(0,1fr)}
+ #pageCode{font-size:1.23rem;letter-spacing:.055em;padding-inline:14px}
+ #lookupForm .btn{min-height:45px}
+ #lookupForm .btn svg{display:block}
+}
+@media(max-width:360px){
+ .topbar nav a{font-size:.81rem}
+ .pageTabs a{font-size:.82rem}
+}
+

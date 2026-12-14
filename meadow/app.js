@@ -1,7 +1,6 @@
-import {setupMail,attachPrint,mailStatus,restorePairing,sendPending,printSheet} from './print-mail.js?v=5'
-import {newSheet,stages,stageIndex,part,total,percentage,similar,setFlag,markError,paperID,printPages} from './paper.js?v=4'
+import {newSheet,stages,stageIndex,part,total,percentage,similar,setFlag,markError,paperID,pageCode,lookupCode,printPages} from './paper.js?v=6'
 import {sync,mergeResults,deviceCode} from './sync.js?v=4'
-import {createSet,materialize} from './drills.js?v=4'
+import {createSet,materialize} from './drills.js?v=6'
 import {generate} from './content.js'
 import {esc,math,fields,grade} from './maths.js?v=4'
 import {drawing,icon,visual} from './art.js?v=4'
@@ -12,11 +11,19 @@ const original=generate()
 const storeKey='meadow.v1'
 let state={history:[],practice:null,test:null,last:1},memoryOnly=false
 try{state=JSON.parse(localStorage.getItem(storeKey))||state}catch{memoryOnly=true}
+// Retire the optional email pairing and any unsent mail jobs on this device.
+try{
+ localStorage.removeItem('meadow.print.pair.v1')
+ localStorage.removeItem('meadow.print.outbox.v1')
+}catch{}
+if(location.hash.startsWith('#family/'))history.replaceState(null,'','#answers')
 state.sheets??={}
+state.earlierSheets??={}
 // Keep any unfinished work from the older paper format on the device.
 for(const [id,s] of Object.entries(state.sheets)){
- if(s.selfMark)continue
- if(Object.keys(s.answers||{}).length)(state.previousSheets??={})[id]=s
+ if(s.codeVersion===1)continue
+ if(s.selfMark)state.earlierSheets[id]=s
+ else if(Object.keys(s.answers||{}).length)(state.previousSheets??={})[id]=s
  delete state.sheets[id]
 }
 function save(){
@@ -37,10 +44,10 @@ const done=()=>original.filter(t=>best(t.id)>=0).length
 const progress=(n,d)=>'<div class="track"><div style="width:'+100*n/d+'%"></div></div>'
 function page(name,active='home'){
  clearInterval(tick)
- currentPaper=null;printable=null
+ currentPaper=null
  if(modal.open)modal.close()
  document.title=(name?name+' | ':'')+'Maths Meadow'
- $('nav').innerHTML=[['home','Lessons','book'],['mock','Mock test','test'],['progress','My progress','chart']].map(([h,t,i])=>'<a href="#'+h+'" '+(active===h?'aria-current="page"':'')+'>'+icon(i)+t+'</a>').join('')
+ $('nav').innerHTML=[['home','Lessons','book'],['mock','Mock test','test'],['answers','Answers','sheet'],['progress','My progress','chart']].map(([h,t,i])=>'<a href="#'+h+'" '+(active===h?'aria-current="page"':'')+'>'+icon(i)+t+'</a>').join('')
  window.scrollTo(0,0)
 }
 const subnav=(right='')=>'<div class="subnav"><a href="#home">'+icon('grid',17)+' All lessons</a>'+right+'</div>'
@@ -299,9 +306,10 @@ function myProgress(){
  '<div class="stats"><div><b>'+done()+'/16</b>Practised</div><div><b>'+mastered+'/16</b>Full marks</div><div><b>'+(mocks.length?Math.max(...mocks.map(s=>s.pct))+'%':'N/A')+'</b>Best mock test</div></div>'+
  (state.practice||state.test?'<div class="actions resume">'+(state.practice?go('Resume practice','practice','primary','pencil'):'')+(state.test?go('Resume mock test','mock','secondary','test'):'')+'</div>':'')+
  (Object.values(state.sheets).length?'<h2>Open worksheets</h2><section class="panel history">'+Object.values(state.sheets).map(s=>'<a href="#sheet/'+s.topic+'">'+original[s.topic-1].title+'<b>Sheet '+paperID(s)+'</b></a>').join('')+'</section>':'')+
+ (Object.values(state.earlierSheets).length?'<h2>Earlier worksheets</h2><section class="panel history">'+Object.values(state.earlierSheets).map(s=>'<a href="#previous/'+s.topic+'">'+original[s.topic-1].title+'<b>Sheet '+paperID(s)+'</b></a>').join('')+'</section>':'')+
  cloudBox()+'<h2>Recent scores</h2><section class="panel history">'+(state.history.length?state.history.map(s=>'<a href="#result/'+s.finished+'"><span><b>'+nameOf(s)+'</b><small>'+new Date(s.finished).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+' · '+s.earned+'/'+s.total+' marks'+(s.selfMark?' · Self-marked'+(flags(s.selfMark).size?' · '+flags(s.selfMark).size+' to practise':''):'')+'</small></span><strong>'+s.pct+'%</strong></a>').join(''):'<div class="empty">'+icon('trophy',42)+'<h3>No scores yet</h3><p>Finish a practice set or a mock test to see your results.</p>'+go('Explore lessons','home','primary','book')+'</div>')+'</section><p class="footnote">Your 60 most recent scores are kept here. Select a score to see the answers.</p></div>'
 }
-let currentPaper=null,printable=null
+let currentPaper=null
 const sheetButton=(id,cls='secondary')=>go('Worksheet','sheet/'+id,cls,'sheet')
 const flagLabel=(kind,n,m)=>`<label class="${kind}"><input type="checkbox" data-flag="${kind}" value="${n}" ${m[kind].includes(n)?'checked':''}>${kind==='wrong'?'Incorrect':'Tricky'}</label>`
 const keyLine=q=>`<div class="keyLine"><b>Answer</b><strong>${formatAnswer(q)}</strong></div>`
@@ -318,12 +326,13 @@ function paperRow(q,m){
   </section>
  </article>`
 }
-function openPaper(topic){
+function openPaper(topic,previous=false){
  if(!original[topic-1])return jump('home')
- const s=state.sheets[topic]??=newSheet(topic,state.history)
+ const s=previous?state.earlierSheets[topic]:(state.sheets[topic]??=newSheet(topic,[state.earlierSheets[topic],...state.history]))
+ if(!s)return jump('progress')
  state.last=topic;save()
  page('Worksheet')
- currentPaper=printable=s
+ currentPaper=s
  const items=listFor(s),m=s.selfMark
  const show=btn('Show answers','showkey','primary','check')
  const print=btn('Print worksheet','print','secondary','print')
@@ -335,7 +344,7 @@ function openPaper(topic){
    <h1>${esc(original[topic-1].title)}</h1>
    <p>Work on paper. When you finish, show the answers and give yourself one mark for each correct exercise.${topic===9?' Both missing values in a table row must be right for the mark.':''}</p>
    <div class="actions">${print}${show}${refresh}</div>
-   <div id="printStatus" role="status"></div>
+   <div class="codeHint">${icon('sheet',17)}<span>${previous?'This earlier sheet can be checked on this device.':'Each printed page has its own code.'} <a href="#answers">Find answers by code</a></span></div>
   </section>
   <div class="keyBar">
    <span><b>Answer key</b><small>Mark any mistakes or tricky questions.</small></span>
@@ -359,7 +368,6 @@ function openPaper(topic){
    <div class="tallyActions"><span id="selected"></span>${btn('Save score','savesheet','primary','check')}</div>
   </section>
  </div>${printPages(s,items)}`
- mailStatus()
  setKey(!!s.revealed)
  updateTally()
 }
@@ -393,7 +401,8 @@ function editTally(el){
 }
 function saveSheet(){
  const s=currentPaper
- if(!s?.revealed||state.sheets[s.topic]!==s)return
+ const drafts=s?.codeVersion===1?state.sheets:state.earlierSheets
+ if(!s?.revealed||drafts[s.topic]!==s)return
  const error=markError(s.selfMark)
  if(error){
   $('#markError').textContent=error
@@ -402,11 +411,10 @@ function saveSheet(){
  }
  delete s.selfMark.manual
  delete s.revealed
- delete state.sheets[s.topic]
+ delete drafts[s.topic]
  finish('practice',s)
 }
 function sheetResults(s){
- printable=s
  const m=s.selfMark,items=listFor(s),count=flags(m).size
  const rows=items.map(q=>{
   const n=q.number,wrong=m.wrong.includes(n),hard=m.hard.includes(n)
@@ -441,7 +449,7 @@ function replaceSheet(s=currentPaper){
   state.sheets[topic]=newSheet(topic,[...new Set([prior,s,...state.history])])
   save();jump('sheet/'+topic)
  }
- if(prior)confirmBox('Generate a new worksheet?','This replaces sheet '+paperID(prior)+' and its answer key. Save your score first if you have already worked on it. Completed scores will stay in My progress.','New worksheet',start)
+ if(prior)confirmBox('Generate a new worksheet?','This replaces your unfinished work on sheet '+paperID(prior)+'. You can still look up the printed answers by code. Saved scores stay in My progress.','New worksheet',start)
  else start()
 }
 document.addEventListener('change',e=>{
@@ -451,12 +459,80 @@ document.addEventListener('change',e=>{
  save();updateTally()
 })
 
+function answerLookup(code=''){
+ page('Worksheet answers','answers')
+ root.innerHTML=`<div class="reading answerLookup">
+  ${subnav()}
+  <section class="sheetIntro">
+   <div class="eyebrow">${icon('sheet',18)} Printed worksheets</div>
+   <h1>Worksheet answers</h1>
+   <p>Find the page code at the bottom left of the printed page.</p>
+   <form id="lookupForm" novalidate>
+    <div><label for="pageCode">Page code</label>
+    <input id="pageCode" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" spellcheck="false" maxlength="24" placeholder="0000 0000-1" aria-describedby="codeHint codeError"></div>
+    <button class="btn primary" type="submit">${icon('check')}Show answers</button>
+   </form>
+   <p id="codeError" role="alert"></p>
+   <p id="codeHint">Use all 9 digits for one page, or the first 8 for all 12 answers.</p>
+  </section>
+  <div id="foundAnswers"></div>
+ </div>`
+ const input=$('#pageCode'),box=$('#foundAnswers'),error=$('#codeError')
+ input.value=code
+ const show=()=>{
+  const {sheet,page:chosen,error:message}=lookupCode(input.value,[...Object.values(state.earlierSheets),...state.history])
+  if(message){
+   box.replaceChildren()
+   error.textContent=message
+   input.setAttribute('aria-invalid','true')
+   input.focus();input.select()
+   return
+  }
+  input.removeAttribute('aria-invalid')
+  error.textContent=''
+  input.value=pageCode(sheet,chosen)
+  const items=listFor(sheet)
+  const address=n=>'#answers/'+pageCode(sheet,n).replaceAll(' ','')
+  const links=[1,2,3,0].map(n=>`<a href="${address(n)}" ${chosen===n?'aria-current="page"':''}>${n?'Page '+n:'All 12'}</a>`).join('')
+  const lists=stages.map((name,i)=>{
+   if(chosen&&chosen!==i+1)return ''
+   const answers=items.slice(i*4,i*4+4).map(q=>`
+    <details class="lookupRow">
+     <summary><span class="partLetter">${part(q.number)}</span><strong>${formatAnswer(q)}</strong><span aria-hidden="true" class="unfold"></span></summary>
+     <div class="lookupDetails">${stem(q,true)}${q.cells?table(q):''}<h3>How to solve it</h3>${working(q)}</div>
+    </details>`).join('')
+   return `<section class="answerGroup"><h3>${name} <small>Page ${i+1} &nbsp; · &nbsp; ${pageCode(sheet,i+1)}</small></h3>
+    <div class="taskList">${answers}</div></section>`
+  }).join('')
+  box.innerHTML=`<div class="lookupHeader">
+   <div><div class="eyebrow">Question ${sheet.topic} &nbsp; · &nbsp; Sheet ${paperID(sheet)}</div>
+    <h2 tabindex="-1" id="answerHeading">${esc(original[sheet.topic-1].title)}</h2></div>
+   <div class="pageTabs" role="group" aria-label="Select answers">${links}</div>
+  </div>
+  <p class="answerHint">Select an answer to see the question and solution.</p>
+  ${lists}
+  <div class="lookupEnd">${btn('Check another code','anotherCode','secondary','reload')}</div>`
+  history.replaceState(null,'',address(chosen))
+  $('#answerHeading').focus({preventScroll:true})
+  if(window.innerWidth<=665)box.scrollIntoView({block:'start'})
+ }
+ $('#lookupForm').onsubmit=e=>{e.preventDefault();show()}
+ input.oninput=()=>{
+  error.textContent='';input.removeAttribute('aria-invalid')
+  if(box.childElementCount){box.replaceChildren();history.replaceState(null,'','#answers')}
+ }
+ if(code)show()
+ else input.focus({preventScroll:true})
+}
+
+
 function router(){
  let [dest,n,t]=location.hash.slice(1).split('/')
- if(dest==='family'){familySetup(n||'');return}
  if(expired())return
  switch(dest){
   case 'sheet':openPaper(+n);break
+  case 'previous':openPaper(+n,true);break
+  case 'answers':answerLookup(n||'');break
   case 'learn':lesson(+n,+t||0);break
   case 'practice':practise();break
   case 'test':case 'mock':mock();break
@@ -505,8 +581,8 @@ document.addEventListener('click',e=>{
  if(action!=='close'&&expired())return
  const prior=state.history.find(h=>h.finished===num)
  switch(action){
- case 'print':printSheet(printable);break
- case 'retrymail':sendPending();break
+ case 'print':window.print();break
+ case 'anotherCode':jump('answers');break
  case 'showkey':setKey(true,true);break
  case 'hidekey':setKey(false,true);break
  case 'record':$('.tally').scrollIntoView({block:'center'});$('#correct').focus({preventScroll:true});break
@@ -566,12 +642,5 @@ window.addEventListener('online',()=>syncHistory())
 window.addEventListener('hashchange',router)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)expired()})
 setInterval(()=>{if(state.test?.deadline)expired()},1500)
-attachPrint(()=>printable)
-const pairingReady=restorePairing()
-function familySetup(token){
- history.replaceState(null,'',location.pathname+location.search+'#home')
- home()
- pairingReady.then(()=>setupMail(token,modal,btn))
-}
 router()
 if(location.hash!=='#progress'&&(state.history.length||deviceCode()))syncHistory()
