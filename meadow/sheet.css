@@ -1,0 +1,120 @@
+.sheetIntro{padding:27px 30px 29px;background:linear-gradient(114deg,#e8efff,#f1f4ff);border:1px solid #dae3fd;border-radius:18px}
+.sheetID{font:700 .88rem DM;letter-spacing:.05em;color:#465a81}
+.sheetIntro p{color:#364d78;max-width:740px;margin:10px 0 0}
+.sheetIntro .actions{margin-top:21px}
+.sheetIntro .btn[data-do=qr],.sheetBottom .btn[data-do=qr]{color:white;background:var(--blue);border-color:var(--blue)}
+.sheetIntro .btn[data-do=qr]:hover,.sheetBottom .btn[data-do=qr]:hover{background:#193ead}
+.sheetIntro .btn[data-do=resheet]{margin-left:auto}
+.sheetStatus{margin:17px 0 30px;display:flex;align-items:center;justify-content:space-between;padding:13px 18px;gap:12px;background:#fffffff5;backdrop-filter:blur(16px);border-radius:14px;border:1px solid var(--line);position:sticky;top:9px;z-index:2;box-shadow:0 3px 18px #122b6710}
+.sheetStatus>div{flex:1}
+.sheetStatus b{font-size:.94rem;white-space:nowrap}
+.sheetStatus .track{margin-top:6px;width:min(100%,310px);height:6px}
+.sheetStatus .btn{min-height:43px;padding:10px 16px}
+.sheetStage{font-size:1.42rem;margin:31px auto 14px;display:flex;align-items:baseline;gap:8px 14px;flex-wrap:wrap}
+.sheetStage small{letter-spacing:0;font-size:.89rem;font-weight:400}
+.sheetRow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(270px,35%);gap:18px;align-items:start;margin:12px auto;padding:23px;scroll-margin-top:110px}
+.sheetRow>.index{height:33px;width:33px;border-radius:9px;background:#eaf0ff;display:grid;place-items:center;font-weight:700;color:#2149c5}
+.sheetRow .problem{font-size:1.05rem}
+.sheetRow .expression{font-size:1.45rem;margin-top:6px}
+.sheetRow .visual{margin-top:12px;min-height:0;padding:12px}
+.sheetRow .shape{max-width:295px}
+.sheetRow .inputrow,.sheetRow .cells{margin:0}
+.sheetRow .inputbox input{background:#fcfdff;padding:11px;max-width:100%}
+.sheetRow .inputbox b{white-space:nowrap}
+.sheetRow .keys button{min-width:30px;min-height:31px;font-size:1rem}
+.sheetRow .keys{gap:6px}
+.sheetRow .cells .inputbox input{font-size:1rem;padding-inline:3px}
+.sheetRow .cells small{font-size:.76rem}
+.sheetRow .cells>div{padding:8px 4px;min-width:0}
+.sheetEntry,.questionText{align-self:center;min-width:0}
+.sheetRow:focus-within{border-color:#9ab3fe}
+.sheetBottom{justify-content:flex-end;margin-top:22px}
+.photoPanel{margin-top:14px;border:1px solid var(--line);border-radius:15px;padding:21px;background:white}
+.photoPanel small{display:flex;align-items:center;gap:7px;margin-top:14px}
+.photoPanel p:not(:empty){font-size:1rem;margin-top:14px;font-weight:700;color:#254ba6}
+.photoPanel .btn{position:relative;overflow:hidden;cursor:pointer}
+.photoPanel .btn:focus-within{outline:3px solid #4473ff;outline-offset:3px}
+.photoPanel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.btn:disabled,.photoPanel label:has(input:disabled){opacity:.65;cursor:wait}
+.captureRow canvas{display:block;width:100%;max-width:545px;margin:6px 0 12px;border-radius:4px}
+.sheetRow.flagged{border-color:#ecb669;background:#fffdf9}
+.captureRow small{color:#874807;font-weight:700}
+.scanBox{text-align:center}
+.scanBox .sheetQR{display:block;width:min(100%,295px);margin:0 auto}
+.scanBox p{margin:13px 0 12px;font-size:.96rem;color:var(--muted)}
+.scanBox .actions{justify-content:center;margin-top:18px}
+.sheetBottom .btn{font-size:.96rem}
+.paperPrint{display:none}
+@media(max-width:850px){
+ .sheetRow{grid-template-columns:33px minmax(0,1fr);gap:11px 16px}
+ .sheetEntry{grid-column:2}
+ .sheetRow .inputbox{max-width:none}
+ .sheetIntro .btn{padding:10px 14px}
+ .sheetRow .cells small{font-size:.9rem}
+ .subnav:has(.actions){flex-wrap:wrap}
+}
+@media(max-width:665px){
+ .subnav .actions{gap:8px}
+ .subnav:has(.actions){flex-direction:column;align-items:stretch}
+ .subnav .actions .btn{flex:1;white-space:nowrap}
+ .lessonPage .endrow p{text-align:center;font-size:.94rem}
+ .lessonPage .endrow .actions{justify-content:center;gap:8px}
+ .lessonPage .endrow .btn{padding:10px 12px}
+ .sheetIntro{padding:19px 16px}
+ .sheetIntro h1{font-size:1.7rem}
+ .sheetIntro p{font-size:.96rem}
+ .sheetIntro .actions,.sheetBottom,.photoPanel .actions{gap:8px}
+ .sheetIntro .btn,.sheetBottom .btn,.photoPanel .btn{font-size:.9rem;flex:auto;white-space:nowrap;gap:7px;min-height:43px;padding:9px 11px}
+ .sheetIntro .btn[data-do=resheet]{margin:0}
+ .sheetRow{gap:10px;padding:15px 13px;grid-template-columns:28px minmax(0,1fr)}
+ .sheetRow>.index{width:28px;height:28px}
+ .sheetRow .sheetEntry{grid-column:1/-1}
+ .sheetRow .problem{font-size:.99rem}
+ .sheetRow .expression{font-size:1.34rem}
+ .sheetRow .cells small{font-size:.79rem}
+ .sheetRow .visual{margin-left:-38px;padding:8px 0}
+ .sheetStatus{padding:10px 11px;top:4px;margin:13px 0 18px;gap:7px}
+ .sheetStatus .btn{font-size:.86rem;min-height:40px;padding:9px 11px;gap:5px}
+ .sheetStatus b{font-size:.84rem;white-space:normal}
+ .sheetStage{font-size:1.22rem;gap:8px;margin:21px 0 12px}
+ .sheetStage small{font-size:.82rem}
+ .photoPanel{padding:14px 13px}
+ .scanBox .actions .btn{padding:10px}
+ .captureRow canvas{margin:5px 0 8px}
+ .scanView .sheetIntro{padding-block:15px}
+}
+@media(max-width:370px){.lessonPage .btn svg,.sheetStatus .btn svg,.subnav .actions svg{display:none}.sheetStatus .btn{padding:9px 7px}}
+@page{size:A4 portrait;margin:12mm}
+@media print {
+ html:has(.paperPrint),body:has(.paperPrint){margin:0!important;padding:0!important;background:#fff!important;color:#142342;line-height:1.2;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body:has(.paperPrint)>:not(main),body:has(.paperPrint) main>:not(.paperPrint){display:none!important}
+ main.wrap:has(.paperPrint){display:block;width:100%;max-width:none;margin:0;padding:0}
+ .paperPrint{display:block;margin:0 auto;width:180mm;font-family:DM,Arial,sans-serif}
+ .paperPage{width:180mm;break-after:page;page-break-after:always;break-inside:avoid}
+ .paperName{display:flex;justify-content:space-between;font-size:9pt;font-weight:700;line-height:6mm;color:#264cad}
+ .paperPage h2{font-size:17pt;line-height:9mm}
+ .paperPage>p{font-size:9pt;line-height:6mm;margin:0 0 2mm}
+ .printRow{display:grid;grid-template-columns:9mm 1fr;align-items:start;break-inside:avoid;height:23.6mm;border-top:.25mm solid #a4b7d3;padding:2mm 0}
+ .printRow>strong{font-size:11pt;color:#254caf}
+ .printRow>div{display:flex;gap:4mm;justify-content:space-between;align-items:center;min-width:0}
+ .printRow .problem{font-size:10pt;line-height:1.32;flex:1;min-width:0}
+ .printRow .expression{font-size:12pt;line-height:1.18;flex:none;max-width:83mm;margin:0;letter-spacing:0}
+ .printRow .frac{font-size:.82em;margin:0 .06em}
+ .printRow .frac span{padding:.05em .08em}
+ .printRow .visual{flex:none;min-height:0;border:0;padding:0;margin:0;background:none;display:block}
+ .printRow .visual small{display:none}
+ .printRow .shape{width:42mm}
+ .measurements{margin-top:1.5mm;font-weight:bold;color:#25418a;font-size:9.5pt}
+ .printRow .cells{margin:0;flex:none;width:79mm;border:1px solid #a7b7d6;border-radius:2mm}
+ .printRow .cells>div{padding:1.1mm 0}
+ .printRow .cells small{font-size:8pt;margin:0 0 .7mm}
+ .printRow .cells b{font-size:10pt}
+ .answerPage{display:block;width:180mm;height:253mm;break-inside:avoid}
+}
+
+.sheetRow .sheetEntry:has(canvas){grid-column:2/-1}
+.sheetRow:has(canvas) .questionText{grid-column:2/-1}
+.sheetEntry:has(canvas) .inputbox{max-width:545px}
+.sheetEntry:has(canvas) .cells{max-width:545px}
+@media(max-width:850px){.sheetRow .sheetEntry:has(canvas){grid-column:1/-1}}
+.scanBox .sheetQR{height:auto}

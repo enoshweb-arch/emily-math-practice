@@ -397,13 +397,15 @@ export function materialize(s){
  if(!s.draws)return generate(s.seed)
  return original.map((t,i)=>({...t,marks:s.topic?10:t.marks,items:(s.draws[i]||[]).map((draw,j)=>{
    const q=make(t.id,draw)
-   return {...q,key:t.id+':'+j,part:s.topic?String(j+1):t.items[j].part,points:s.topic?1:t.items[j].points,practice:!!s.topic}
+   return {...q,number:j+1,key:t.id+':'+j,part:s.topic?String(j+1):t.items[j].part,points:s.topic?1:t.items[j].points,practice:!!s.topic}
  })}))
 }
 const fingerprint=q=>JSON.stringify(q.rank&&[13,14,15].includes(q.id)?
   [q.id,q.rank,q.p.match(/[0-9/]+/g)]:
   [q.p,q.expr||'',q.diagram,q.cells?.[q.given]?.answer])
-export function createSet(seed,topic,recent=[]){
+// Each phase revisits its skills after a few other problems.
+const sheetRanks=[0,1,2,0,1,2,3,4,5,6,3,4,5,6,7,8,9,7,8,9]
+export function createSet(seed,topic,recent=[],count=10){
  const {int,pick}=random(seed),seen=new Set(),earlier=new Set()
  const papers=recent.filter(s=>s&&s.topic===topic&&!s.keys).slice(0,3)
  for(const [i,data] of [original,...papers.map(materialize)].entries()){
@@ -412,7 +414,7 @@ export function createSet(seed,topic,recent=[]){
  return original.map(({id},i)=>{
    if(topic&&id!==topic)return null
    const pctUsed=new Set()
-   const groups=topic?Array.from({length:10},(_,i)=>[i]):slots[i]
+   const groups=topic?Array.from({length:count},(_,i)=>[count===20?sheetRanks[i]:i]):slots[i]
    return groups.map((choices,j)=>{
     const prior=papers[0]?.draws?.[i]?.[j]%10
     const options=choices.length>1?choices.filter(v=>v!==prior):choices

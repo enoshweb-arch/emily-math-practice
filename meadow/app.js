@@ -1,8 +1,10 @@
-import {sync,mergeResults,deviceCode} from './sync.js?v=2'
-import {createSet,materialize} from './drills.js?v=2'
+import {newSheet,readSheet,paperID,paperURL,printPages} from './paper.js?v=3'
+import {qrSVG} from './qr.js'
+import {sync,mergeResults,deviceCode} from './sync.js?v=3'
+import {createSet,materialize} from './drills.js?v=3'
 import {generate} from './content.js'
-import {esc,math,fields,grade} from './maths.js?v=2'
-import {drawing,icon,visual} from './art.js?v=2'
+import {esc,math,fields,grade} from './maths.js?v=3'
+import {drawing,icon,visual} from './art.js?v=3'
 
 const root=document.getElementById('app'), modal=document.getElementById('modal')
 const $=s=>document.querySelector(s)
@@ -10,6 +12,7 @@ const original=generate()
 const storeKey='meadow.v1'
 let state={history:[],practice:null,test:null,last:1},memoryOnly=false
 try{state=JSON.parse(localStorage.getItem(storeKey))||state}catch{memoryOnly=true}
+state.sheets??={}
 function save(){
  try{localStorage.setItem(storeKey,JSON.stringify(state))}
  catch{memoryOnly=true;toast('Progress is only available until you close this page.')}
@@ -22,12 +25,13 @@ const mark=n=>n+' mark'+(n===1?'':'s')
 const stage=q=>q.rank<4?'Warm-up':q.rank<8?'Core skills':'Challenge'
 const btn=(label,fn,cls='primary',ic='')=>'<button class="btn '+cls+'" data-do="'+fn+'">'+(ic?icon(ic):'')+label+'</button>'
 const go=(text,hash,cls='primary',ic='')=>'<a class="btn '+cls+'" href="#'+hash+'">'+(ic?icon(ic):'')+text+'</a>'
-const question=(q)=>q.practice?'Exercise '+q.rank:'Question '+q.id+(q.part?' ('+q.part+')':'')
+const question=(q)=>q.practice?'Exercise '+q.number:'Question '+q.id+(q.part?' ('+q.part+')':'')
 const best=id=>Math.max(-1,...state.history.filter(h=>h.mode==='practice'&&h.topic===id&&!h.keys).map(h=>h.pct))
 const done=()=>original.filter(t=>best(t.id)>=0).length
 const progress=(n,d)=>'<div class="track"><div style="width:'+100*n/d+'%"></div></div>'
 function page(name,active='home'){
  clearInterval(tick)
+ currentPaper=null;photoRows=null;readingPhoto=false
  if(modal.open)modal.close()
  document.title=(name?name+' | ':'')+'Maths Meadow'
  $('nav').innerHTML=[['home','Lessons','book'],['mock','Mock test','test'],['progress','My progress','chart']].map(([h,t,i])=>'<a href="#'+h+'" '+(active===h?'aria-current="page"':'')+'>'+icon(i)+t+'</a>').join('')
@@ -37,7 +41,7 @@ const subnav=(right='')=>'<div class="subnav"><a href="#home">'+icon('grid',17)+
 function home(){
  page('')
  let next=original.find(t=>t.id>=state.last&&best(t.id)<0)||original.find(t=>best(t.id)<0)||original[0]
- root.innerHTML='<section class="hero"><div class="hero-bg"></div><div class="hero-copy"><h1>Let’s practise maths</h1><p>10 exercises per topic, from warm-up to challenge.</p><div class="actions">'+(state.practice?go('Resume practice','practice','primary','pencil'):go(done()?'Keep learning':'Start learning','learn/'+next.id,'primary','book'))+go(state.test?'Resume mock test':'Take mock test','mock','light','test')+'</div></div></section>'+
+ root.innerHTML='<section class="hero"><div class="hero-bg"></div><div class="hero-copy"><h1>Let’s practise maths</h1><p>10 practice exercises or a 20-question worksheet.</p><div class="actions">'+(state.practice?go('Resume practice','practice','primary','pencil'):go(done()?'Keep learning':'Start learning','learn/'+next.id,'primary','book'))+go(state.test?'Resume mock test':'Take mock test','mock','light','test')+'</div></div></section>'+
  '<div class="section-title"><h2>Choose a topic</h2><div class="completion">'+progress(done(),16)+'<span>'+done()+' of 16 complete</span></div></div>'+
  '<div class="filters" role="group" aria-label="Filter topics">'+['All topics','Algebra','Fractions','Percentages','Geometry','Word problems'].map(x=>'<button data-do="filter:'+x+'" aria-pressed="'+(x===filter)+'">'+x+'</button>').join('')+'</div>'+
  '<div class="cards"></div><footer>'+icon('lock',17)+' '+(memoryOnly?'Progress is available for this session.':'Scores are backed up privately. Unfinished work stays on this device.')+'</footer>'
@@ -46,7 +50,7 @@ function home(){
 function cards(){
  $('.cards').innerHTML=original.filter(t=>filter==='All topics'||t.category===filter||(filter==='Algebra'&&[7,16].includes(t.id))||(filter==='Fractions'&&[9,13,14,15].includes(t.id))||(filter==='Percentages'&&t.id===15)||(filter==='Word problems'&&[2,3,5,10].includes(t.id))).map(t=>{
    const score=best(t.id)
-   return '<a class="card '+colour(t.id)+'" href="#learn/'+t.id+'"><div class="card-body"><div class="badge">Question '+String(t.id).padStart(2,'0')+'</div><h3>'+t.title+'</h3><div class="meta">'+icon('levels',17)+' 10 exercises'+(score>=0?'<i></i>Best '+score+'%':'')+'</div></div>'+drawing(t.id)+'</a>'
+   return '<a class="card '+colour(t.id)+'" href="#learn/'+t.id+'"><div class="card-body"><div class="badge">Question '+String(t.id).padStart(2,'0')+'</div><h3>'+t.title+'</h3><div class="meta">'+icon('levels',17)+' 10 practice · 20 on paper'+(score>=0?'<i></i>Best '+score+'%':'')+'</div></div>'+drawing(t.id)+'</a>'
  }).join('')
 }
 function heading(t,sub=''){
@@ -65,14 +69,14 @@ function lesson(id,index=0){
  page(t.title)
  example=index
  state.last=id;save()
- root.innerHTML='<div class="reading">'+subnav(btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary compact','pencil'))+
+ root.innerHTML='<div class="reading lessonPage">'+subnav('<div class="actions">'+sheetButton(id,'secondary compact')+btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary compact','pencil')+'</div>')+
  heading(t,t.intro)+'<div class="tip">'+icon('bulb',23)+'<div>'+esc(t.rule)+'</div></div>'+
  '<section class="panel example"><div class="between"><h2>Worked example'+(t.items.length>1?'s':'')+'</h2><span class="muted">'+(index+1)+' of '+t.items.length+'</span></div>'+
  (t.items.length>1?'<div class="partnav" aria-label="Examples">'+t.items.map((v,i)=>'<button aria-pressed="'+(i===index)+'" data-do="example:'+i+'">'+v.part+'</button>').join('')+'</div>':'')+
  '<div class="exgrid"><div><div class="eyebrow">'+question(q)+'</div>'+stem(q)+(q.cells?table(q):'')+visual(q)+'</div><div><h3>How to solve it</h3>'+working(q)+
  '<div class="answer">'+icon('check')+'<span>'+formatAnswer(q)+'</span></div></div></div>'+
  (t.items.length>1?'<div class="controls">'+(index?btn('Previous example','example:'+(index-1),'text'):'<span></span>')+(index+1<t.items.length?btn('Next example','example:'+(index+1),'secondary') :'<span></span>')+'</div>':'')+'</section>'+
- '<div class="endrow"><p>10 exercises · Warm-up to challenge</p>'+btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary','pencil')+'</div></div>'
+ '<div class="endrow"><p>10 practice exercises or a printable set of 20</p><div class="actions">'+sheetButton(id)+btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary','pencil')+'</div></div></div>'
 }
 function formatAnswer(q){return (q.prefix?q.prefix+' = ':'')+(q.unit==='€'?'€':'')+math(q.answer)+(q.unit&&q.unit!=='€'?' '+q.unit:'')}
 function mock(){
@@ -101,7 +105,7 @@ function newSession(mode,topic,source=null,keys=null,timed=false,avoid=null){
  const seed=source?source.seed:(crypto.getRandomValues(new Uint32Array(1))[0]||1)
  const past=[...new Set([state[mode],avoid,...state.history])]
  const draws=source?source.draws:createSet(seed,topic,past)
- const s={mode,topic,seed,draws,keys,started,deadline:timed?started+4200000:0,at:0,answers:{},work:{},checked:false}
+ const s={mode,topic,seed,draws,keys,...(source?.worksheet?{worksheet:true}:{}),started,deadline:timed?started+4200000:0,at:0,answers:{},work:{},checked:false}
  state[mode]=s;save();jump(mode)
 }
 function requestPractice(id,force=false){
@@ -143,7 +147,7 @@ function practise(){
  if(!s)return jump('home')
  const data=dataFor(s),items=listFor(s,data),q=items[s.at],t=data[q.id-1]
  page('Practice')
- root.innerHTML='<div class="reading narrow">'+subnav((s.topic?btn('New set','refresh','secondary compact','reload'):go('My progress','progress','text','chart')))+
+ root.innerHTML='<div class="reading narrow">'+subnav((s.topic?'<div class="actions">'+sheetButton(s.topic,'secondary compact')+btn('New set','refresh','secondary compact','reload')+'</div>':go('My progress','progress','text','chart')))+
  '<div class="practice-title"><span class="eyebrow">'+(s.keys?'Retry mistakes':'Question '+q.id+' · Topic practice')+'</span><h1>'+t.title+'</h1></div>'+
  '<div class="practice-progress">'+progress(s.at+(s.checked?1:0),items.length)+'<strong>'+(s.at+1)+' of '+items.length+'</strong></div>'+
  '<section class="panel problem-box"><div class="between"><span class="badge '+colour(q.id)+'">'+question(q)+'</span><small>'+(q.rank?stage(q)+' · ':'')+mark(q.points)+'</small></div>'+
@@ -197,19 +201,18 @@ function submit(){
  const blank=listFor(state.test).filter(q=>!filled(state.test,q)).length
  confirmBox('Hand in your test?',blank?blank+' of 69 parts are incomplete. Empty boxes receive no marks. You can go back to finish them.':'All 69 parts have answers. Once you hand in, you can review your score and try any mistakes again.','Hand in test',()=>finish('test'))
 }
-function finish(mode){
- const s=state[mode]
+function finish(mode,s=state[mode]){
  if(!s)return
  const items=listFor(s)
  s.earned=items.reduce((a,q)=>a+score(s,q).marks,0)
  s.total=items.reduce((a,q)=>a+q.points,0)
  s.pct=Math.round(1000*s.earned/s.total)/10
  s.finished=Date.now()
- state.history.unshift(s);state.history=state.history.slice(0,60);state[mode]=null
+ state.history.unshift(s);state.history=state.history.slice(0,60);if(state[mode]===s)state[mode]=null
  save();jump('result/'+s.finished);syncHistory()
 }
 
-const nameOf=s=>s.keys?'Mistake review':s.topic?'Q'+s.topic+' · '+original[s.topic-1].title:'Mock test · '+(s.seed?'Fresh questions':'Original numbers')
+const nameOf=s=>s.keys?'Mistake review':s.worksheet?'Worksheet '+paperID(s)+' · '+original[s.topic-1].title:s.topic?'Q'+s.topic+' · '+original[s.topic-1].title:'Mock test · '+(s.seed?'Fresh questions':'Original numbers')
 function wrong(s){return listFor(s).filter(q=>!score(s,q).ok)}
 function review(q,s){
  const g=score(s,q)
@@ -224,7 +227,7 @@ function results(id){
  let first=miss[0]?.id,after=s.topic<16?s.topic+1:1
  root.innerHTML='<div class="reading narrow">'+subnav(go('My progress','progress','text','chart'))+
  '<section class="panel scorebox"><div class="ring" style="--percent:'+s.pct+'%"><b>'+s.pct+'%</b></div><div><div class="eyebrow">'+nameOf(s)+'</div><h1>'+(s.timeUp?'Time’s up':!miss.length?'Full marks!':s.pct>=80?'Nearly there!':'Let’s build on this')+'</h1><p>You earned <b>'+s.earned+' out of '+s.total+' marks</b>. '+(first?'Review '+(s.topic?'the steps below':'Question '+first+' first')+' and try the missed parts again.':'You got every part right. Try it again with new numbers.')+'</p></div>'+
- '<div class="actions">'+(miss.length?btn('Retry mistakes ('+miss.length+')','retry:'+id,'primary','pencil'):s.topic?go('Next lesson','learn/'+after,'primary','book'):'')+btn(!s.topic?'New mock test':'New practice set','reset:'+id,miss.length||s.topic?'secondary':'primary','reload')+'</div></section>'+
+ '<div class="actions">'+(miss.length?btn('Retry mistakes ('+miss.length+')','retry:'+id,'primary','pencil'):s.topic?go('Next lesson','learn/'+after,'primary','book'):'')+btn(s.worksheet?'New worksheet':!s.topic?'New mock test':'New practice set','reset:'+id,miss.length||s.topic?'secondary':'primary','reload')+'</div></section>'+
  '<p class="footnote">Scores use final answers. Your teacher may also give marks for working.</p><p class="syncnote" aria-live="polite" data-sync-state>'+esc(memoryOnly?'Results are available for this session.':syncStatus)+'</p>'+
  '<div class="between reviewtitle"><h2>Answer review</h2>'+(miss.length&&miss.length!==items.length?'<label class="only"><input type="checkbox" id="only"> Mistakes only</label>':'')+'</div>'+
  ids.map(i=>{
@@ -288,12 +291,169 @@ function myProgress(){
  root.innerHTML='<div class="reading narrow">'+subnav()+'<h1>My progress</h1><p>'+(memoryOnly?'Only available for this session.':'Completed scores and answers are encrypted before backup. Notes and unfinished work stay on this device.')+'</p>'+
  '<div class="stats"><div><b>'+done()+'/16</b>Practised</div><div><b>'+mastered+'/16</b>Full marks</div><div><b>'+(mocks.length?Math.max(...mocks.map(s=>s.pct))+'%':'N/A')+'</b>Best mock test</div></div>'+
  (state.practice||state.test?'<div class="actions resume">'+(state.practice?go('Resume practice','practice','primary','pencil'):'')+(state.test?go('Resume mock test','mock','secondary','test'):'')+'</div>':'')+
+ (Object.values(state.sheets).length?'<h2>Open worksheets</h2><section class="panel history">'+Object.values(state.sheets).map(s=>'<a href="#sheet/'+s.topic+'">'+original[s.topic-1].title+'<b>'+listFor(s).filter(q=>filled(s,q)).length+' / 20</b></a>').join('')+'</section>':'')+
  cloudBox()+'<h2>Recent scores</h2><section class="panel history">'+(state.history.length?state.history.map(s=>'<a href="#result/'+s.finished+'"><span><b>'+nameOf(s)+'</b><small>'+new Date(s.finished).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+' · '+s.earned+'/'+s.total+' marks</small></span><strong>'+s.pct+'%</strong></a>').join(''):'<div class="empty">'+icon('trophy',42)+'<h3>No scores yet</h3><p>Finish a practice set or a mock test to see your results.</p>'+go('Explore lessons','home','primary','book')+'</div>')+'</section><p class="footnote">Your 60 most recent scores are kept here. Select a score to see the answers.</p></div>'
 }
+let currentPaper=null,readingPhoto=false,photoRows=null
+const sheetButton=(id,cls='secondary')=>go('Worksheet','sheet/'+id,cls,'sheet')
+function openPaper(topic,token=null){
+ const scanning=token!==null
+ if(!scanning&&!original[topic-1])return jump('home')
+ let s
+ if(scanning){
+  const decoded=readSheet(token)
+  if(!decoded){page('Check worksheet');root.innerHTML=subnav()+'<div class="panel"><h2>Could not open this worksheet</h2><p>Scan the QR code on the printed answer sheet again.</p></div>';return}
+  topic=decoded.topic
+  // A QR code opens a separate session. It can never load previous answers.
+  s=decoded
+ }else{
+  if(!state.sheets[topic])state.sheets[topic]=newSheet(topic,state.history)
+  s=state.sheets[topic]
+  state.last=topic;save()
+ }
+ page(scanning?'Check worksheet':'Worksheet')
+ currentPaper=s
+ const title=original[topic-1].title,items=listFor(s)
+ const action=btn('Check worksheet','handin','primary','check')
+ const qr=btn('Check me out','qr','secondary','scan')
+ const print=btn('Print','print','secondary','print')
+ const refresh=btn('New worksheet','resheet','secondary','reload')
+ root.innerHTML=`<div class="reading sheetView ${scanning?'scanView':''}">
+  <div class="subnav"><a href="#learn/${topic}">${icon('book',17)} Back to lesson</a><span class="sheetID">Sheet ${paperID(s)}</span></div>
+  <section class="sheetIntro">
+  <div class="eyebrow">Question ${topic} &nbsp; · &nbsp; 20 exercises</div><h1>${esc(title)}</h1>
+  ${scanning?`<p>Photograph the <b>answer sheet</b> with all four black squares in view. Check the handwriting reader’s suggestions before saving the score.</p>`:`<p>Answer all 20 here and check once, or print the questions and write your final answers on the last page. Use <b>Check me out</b> to mark it with your phone.</p>
+  <div class="actions">${print}${qr}${refresh}</div>`}
+  </section>
+  <section class="photoPanel" ${scanning?'':'hidden'}>
+   <div class="actions">
+    <label class="btn primary">${icon('camera')}Take photo<input type="file" accept="image/*" capture="environment" data-photo></label>
+    <label class="btn secondary">Choose photo<input type="file" accept="image/*" data-photo></label>
+   </div>
+   <small>${icon('lock',15)} Photos stay on this device. Only confirmed results are saved.</small>
+   <p id="photoStatus" role="status"></p>
+  </section>
+  <div class="sheetStatus">
+   <div><b id="sheetCount"></b><div id="sheetProgress"></div></div>
+   ${action}
+  </div>
+  <section class="sheetQuestions">
+  ${items.map((q,i)=>`
+   ${[0,6,14].includes(i)?`<h2 class="sheetStage"><span>${stage(q)}</span><small>Exercises ${i+1} to ${i===0?6:i===6?14:20}</small></h2>`:''}
+   <article class="panel sheetRow" id="row${i}">
+    <span class="index">${i+1}</span>
+    <div class="questionText">${stem(q,true)}</div>
+    <div class="sheetEntry"><div class="captureRow"></div>${input(q,s)}</div>
+   </article>`).join('')}
+  </section>
+  <div class="sheetBottom actions">${scanning?'':print+qr}${action}</div>
+ </div><div class="paperPrint" aria-hidden="true">${printPages(s,title,items,stem,table)}</div>`
+ updateSheet()
+}
+function updateSheet(){
+ const s=currentPaper,qs=listFor(s)
+ const n=qs.filter(q=>filled(s,q)).length
+ $('#sheetCount').textContent=photoRows?'Estimated score '+(qs.reduce((v,q)=>v+score(s,q).marks,0)*5)+'%':n+' of 20 answered'
+ $('#sheetProgress').innerHTML=progress(n,20)
+ document.querySelectorAll('[data-do="handin"]').forEach(b=>{
+  b.disabled=readingPhoto
+  b.innerHTML=icon('check')+(photoRows?'Save score':'Check worksheet')
+ })
+}
+function showQR(){
+ const s=currentPaper,url=paperURL(s)
+ modal.innerHTML=`<div class="scanBox"><h2 id="dialogTitle">Check me out</h2>
+ <p>Scan with your phone camera, then photograph the final page marked <b>Answer sheet</b>.</p>
+ ${qrSVG(url)}<b>Sheet ${paperID(s)}</b>
+ <p>One character per box. Use dark ink. Check the readings before saving your score on the phone.</p>
+ <div class="actions">${btn('Close','close','secondary')}<a class="btn primary" href="${esc(url)}">${icon('camera',18)}Use this device</a></div></div>`
+ modal.showModal()
+}
+async function takePhoto(file){
+ const s=currentPaper
+ if(!file||readingPhoto||!s)return
+ const prev=photoRows
+ const status=$('#photoStatus')
+ readingPhoto=true;status.textContent='Finding your answer grid and reading the handwriting…'
+ document.querySelectorAll('[data-photo]').forEach(el=>el.disabled=true)
+ updateSheet()
+ try{
+  const {readPhoto,showCrop}=await import('./vision.js?v=3')
+  const qs=listFor(s),rows=await readPhoto(file,qs,paperID(s))
+  if(currentPaper!==s||!status.isConnected)return
+  if(!rows.some(r=>r.values.some(v=>v)))throw Error('This answer sheet looks blank. Use a dark pen and make sure the writing is in focus.')
+  function apply(){
+   if(currentPaper!==s)return
+   photoRows=rows
+   let flagged=0
+   rows.forEach((r,i)=>{
+    const row=$('#row'+i),q=qs[i]
+    s.answers[q.key]=r.values.slice()
+    row.querySelectorAll('input').forEach((el,j)=>{el.value=r.values[j]||''})
+    row.querySelector('.captureRow').innerHTML=(r.unsure?'<small>Review this reading</small>':'')+'<canvas aria-label="Handwriting for exercise '+(i+1)+'"></canvas>'
+    showCrop(row.querySelector('canvas'),r.crop)
+    row.classList.toggle('flagged',r.unsure)
+    if(r.unsure)flagged++
+   })
+   status.textContent='Read all 20 rows. Compare each answer with the photo and edit any mistakes. '+(flagged?flagged+' rows need a closer look.':'')
+   if(flagged)status.innerHTML+=' '+btn('Review flagged rows','flagged','text compact')
+   updateSheet()
+  }
+  if(prev||Object.values(s.answers).some(a=>a.some(v=>v))){
+   status.textContent='Existing entries kept until you confirm the new photo.'
+   confirmBox('Use this photo?','This replaces the entries on this screen. Your saved results are unchanged.','Use photo',apply)
+  }
+  else apply()
+ }catch(e){
+  status.textContent=e.message||'Could not read the image. Try another photo or enter answers below.'
+ }finally{
+  readingPhoto=false
+  if(currentPaper===s&&status.isConnected){
+   document.querySelectorAll('[data-photo]').forEach(el=>el.disabled=false)
+   updateSheet()
+  }
+ }
+}
+function handInSheet(){
+ const s=currentPaper
+ if(!s||readingPhoto)return
+ const blanks=listFor(s).filter(q=>!filled(s,q)).length
+ const saveScore=()=>{
+  if(currentPaper!==s)return
+  const draft=state.sheets[s.topic]
+  if(draft===s||(draft&&paperID(draft)===paperID(s)&&!Object.keys(draft.answers).length))delete state.sheets[s.topic]
+  finish('practice',s)
+ }
+ if(!Object.values(s.answers).some(a=>a.some(v=>v?.trim()))){
+   toast('Enter an answer or use a photo of your completed answer sheet.');return
+ }
+ if(blanks||photoRows)confirmBox(photoRows?'Save this score?':'Check the worksheet?',(photoRows?'Check that the readings match your handwriting. ':'')+(blanks?blanks+' exercises have missing answers. Blank boxes earn no marks.':'Your score and answers will appear in My progress.'),'Save score',saveScore)
+ else saveScore()
+}
+function replaceSheet(s=currentPaper){
+ const topic=s.topic
+ const start=()=>{
+  state.sheets[topic]=newSheet(topic,[state.sheets[topic],s,...state.history])
+  save();jump('sheet/'+topic)
+ }
+ const prior=state.sheets[topic]
+ if(prior&&Object.values(prior.answers).some(a=>a.some(v=>v?.trim())))confirmBox('Generate a new worksheet?','This replaces the unfinished answers for this topic. Saved results and printed QR codes still work.','New worksheet',start)
+ else start()
+}
+document.addEventListener('change',e=>{
+ if(!e.target.matches('[data-photo]'))return
+ const file=e.target.files[0]
+ e.target.value=''
+ takePhoto(file)
+})
+
+
 function router(){
  let [dest,n,t]=location.hash.slice(1).split('/')
  if(expired())return
  switch(dest){
+  case 'sheet':openPaper(+n);break
+  case 'scan':openPaper(null,n||'');break
   case 'learn':lesson(+n,+t||0);break
   case 'practice':practise();break
   case 'test':case 'mock':mock();break
@@ -306,10 +466,16 @@ document.addEventListener('input',e=>{
  const el=e.target,k=el.dataset.q,w=el.dataset.work
  if(el.id==='only')$('.reading').classList.toggle('onlywrong',el.checked)
  if(!k&&!w)return
- const s=el.closest('.exam')?state.test:state.practice
+ const s=el.closest('.sheetView')?currentPaper:el.closest('.exam')?state.test:state.practice
  if(!s||s.checked)return
  if(k){s.answers[k]??=[];s.answers[k][+el.dataset.i]=el.value}
  if(w)s.work[w]=el.value
+ if(s===currentPaper){
+  const row=el.closest('.sheetRow')
+  if(row&&photoRows){row.classList.remove('flagged');row.querySelector('.captureRow small')?.remove()}
+  updateSheet()
+  if(state.sheets[s.topic]!==s)return
+ }
  save()
  if(k&&s.mode==='test')updateProgress(s)
 })
@@ -340,6 +506,19 @@ document.addEventListener('click',e=>{
  if(action!=='close'&&expired())return
  const prior=state.history.find(h=>h.finished===num)
  switch(action){
+ case 'print':window.print();break
+ case 'qr':showQR();break
+ case 'handin':handInSheet();break
+ case 'resheet':replaceSheet();break
+ case 'flagged':{
+  const next=$('.sheetRow.flagged')
+  if(next){
+   next.scrollIntoView({behavior:'smooth',block:'center'})
+   next.querySelector('input')?.focus({preventScroll:true})
+  }
+  else toast('All flagged rows have been edited.')
+  break
+ }
  case 'sync':syncHistory();break
  case 'reveal':connectBox(true);break
  case 'connect':connectBox(false);break
@@ -379,6 +558,7 @@ document.addEventListener('click',e=>{
  case 'confirm':modal.close();proceed?.();break
  case 'retry':case 'reset':{
   if(!prior)break
+  if(action==='reset'&&prior.worksheet){replaceSheet(prior);break}
   const retry=action==='retry',mode=retry||prior.topic?'practice':'test'
   const start=()=>newSession(mode,prior.topic,retry?prior:null,retry?wrong(prior).map(q=>q.key):null,!retry&&!!prior.deadline,prior)
   if(state[mode])confirmBox('Replace the unfinished set?','Your completed scores will stay saved.','Replace and start',start)
