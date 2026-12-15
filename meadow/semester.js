@@ -27,16 +27,24 @@ export const topics=[
  [A,'Expanding brackets','Share the factor outside with every term inside.','Keep the sign with the factor. Multiply every term, including constants, and collect like terms at the end.'],
  [F,'Lengths & mixed numbers','Find how much material is left after cutting.','Convert both lengths to the same units. Match the denominators and exchange one whole for smaller pieces if needed.'],
  [F,'A fraction of a fraction','Find the part that belongs to both groups.','The second fraction is a share of the first group. Multiply the two fractions to express that share of the whole.'],
- [F,'Class fractions','Use one group to work out the rest of the class.','Split the class into equal groups. Count the groups you need and subtract from the total to find the remaining pupils.']
+ [F,'Class fractions','Use one group to work out the rest of the class.','Split the class into equal groups. Count the groups you need and subtract from the total to find the remaining pupils.'],
+ [S,'Mean from a frequency table','How much would each bag hold if we shared everything equally?','Frequency tells you how many times a value appears. Multiply each value by its frequency and add the results. Divide by the total frequency, counting every bag.']
 ].map(([category,title,intro,rule],i)=>({id:i+1,category,title,intro,rule}))
-export const groups=[[1,2],[3,4],[5,6],[7],[8],[9],[10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24,25]]
+export const groups=[[1,2],[3,4],[5,6],[7],[8],[9],[10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24,25],[26]]
 // Each row gives the ordered difficulty slots and mark weight per part.
 const spec=[
  [[9],4],[[9],4],[[4,2],1],[[9,5],1],[[9],4],[[9],3],[[8],4],[[9],4],[[9],3],[[9],4],
  [[4,7,9],1],[[1,2,4,9,6,5,7,8],1],[[2,3,5,7],1],[[5],2],[[1,3,4,7,9],1],
  [[0,2,1,3,5,4,8,9],1],[[0,2,4,7],1],[[0,2,5,7],1],[[2,3,5,7,9],1],[[0,3,2,5,6,9],1],
- [[2,3,6,8],1],[[0,1,2,3,4,5,6],1],[[7],2],[[6],2],[[5],2]
+ [[2,3,6,8],1],[[0,1,2,3,4,5,6],1],[[7],2],[[6],2],[[5],2],[[8],3]
 ]
+// Codes starting 08 identify 14-page mocks. Keep their question order and marks.
+export const isEarlierMock=s=>!s.topic&&s.draws.length===25
+export const pagesFor=s=>isEarlierMock(s)?groups.slice(0,14):groups
+function pointsFor(s,i){
+ if(s.topic)return 1
+ return spec[i][1]-(!isEarlierMock(s)&&[5,10,14].includes(i+1)?1:0)
+}
 export const counts=spec.map(([r])=>r.length)
 const alphabet='abcdefghijklmnop'
 export function random(seed){
@@ -319,19 +327,47 @@ function make(id,draw,book=false){
   }
   return multi(p+'How many boys and how many girls are there?','',[field('Boys',n),field('Girls',total-n)],steps,{share:[m,den]})
  }
+// A row stands for several containers. Its frequency is a count, not a second value.
+ if(id===26){
+  const [item,box,boxes]=book?['sweets','bag','bags']:pick(['sweets','bag','bags'],['pencils','box','boxes'],['stickers','pack','packs'],['apples','basket','baskets'],['marbles','bag','bags'])
+  const n=book?5:[2,3,3,2,3,3,4,4,5,5][L-1]
+  const count=book?20:[r(5,12),r(8,12),r(7,11),4,5,10,10,20,20,25][L-1]
+  const start=mid?r(6,hard?28:17):r(2,8)
+  const values=book?[23,24,25,26,27]:[start]
+  while(values.length<n)values.push(values.at(-1)+(L>=10?r(2,6):L===4?2:L===7?r(1,3):1))
+  const freq=book?[1,4,9,3,3]:Array(n).fill(1)
+  if(!book){
+   for(let j=n;j<count;j++)freq[r(0,n-1)]++
+   if(freq.every(f=>f===freq[0])){freq[0]--;freq[n-1]++}
+  }
+  const subtotals=values.map((v,i)=>v*freq[i]),sum=add(subtotals)
+  const mean=sum/count,which=freq.indexOf(Math.max(...freq))
+  const kind=L===1?'count':L===2?'group':L===3?'sum':'mean'
+  const tally={item,box,boxes,count,values,freq,subtotals,sum,mean,which,kind}
+  const share=values[which]+' × '+freq[which]+' = '+subtotals[which]
+  const counting=['Add the frequencies. Each '+box+' counts once.',freq.join(' + ')+' = '+count+' '+boxes]
+  const grouping=['The row for '+values[which]+' represents '+freq[which]+' '+boxes+'. Multiply to count their '+item+'.',share+' '+item]
+  const adding=['Multiply each value by its frequency. Add the row totals.',subtotals.join(' + ')+' = '+sum+' '+item]
+  const intro='The table shows how many '+item+' are in each of '+(book||L>=4&&L<=6||L===9?count+' ': 'several ')+boxes+'. '
+  if(kind==='count')return num(intro+'How many '+boxes+' are there?','',count,[['Read the frequency column. It tells you how many '+boxes+' are in each row.',values[0]+' '+item+' → '+freq[0]+' '+(freq[0]===1?box:boxes)],counting],{kind:'decimal',unit:boxes,tally,tip:'Count the containers by adding the frequencies.'})
+  if(kind==='group')return num('Look at the '+boxes+' with '+values[which]+' '+item+' each. How many '+item+' do those '+boxes+' hold altogether?','',subtotals[which],[['Find the frequency for '+values[which]+' '+item+'.',freq[which]+' '+boxes],grouping],{kind:'decimal',unit:item,tally,tip:'Multiply the value in the chosen row by the frequency in the same row.'})
+  if(kind==='sum')return num(intro+'How many '+item+' are there altogether?','',sum,[grouping,adding],{kind:'decimal',unit:item,tally,tip:'The frequencies count '+boxes+'. Multiply each value by its frequency to count the '+item+'.'})
+  const steps=[counting,grouping,adding,['Share the total equally across all '+count+' '+boxes+'.',sum+' ÷ '+count+' = '+mean]]
+  return num(intro+'Calculate the mean number of '+item+' per '+box+'.','',mean,steps,{kind:'decimal',unit:item+' per '+box,tally,tip:'Each '+box+' counts once. Multiply each value by its frequency, add the products and divide by '+count+'.'})
+ }
  throw Error('Unknown semester exercise')
  }
 }
 
 
-export const fingerprint=q=>JSON.stringify([q.id,q.p,q.expr,q.match,q.plot,q.grid,q.formula,q.cells?.[q.given]])
+export const fingerprint=q=>JSON.stringify([q.id,q.p,q.expr,q.match,q.plot,q.grid,q.formula,q.cells?.[q.given],q.tally])
 export function generate(){
- const examples=[9,9,5,8,8,9,9,9,9,9,6,2,7,4,1,6,2,2,4,0,2,5,5,7,5]
- return topics.map(t=>({...t,items:[1,5,9,examples[t.id-1]].map((rank,j)=>({...make(t.id,t.id*1730+rank,j===3),points:1,number:j+1,key:t.id+':'+j,part:j===3?'Booklet':alphabet[j]}))}))
+ const examples=[9,9,5,8,8,9,9,9,9,9,6,2,7,4,1,6,2,2,4,0,2,5,5,7,5,8]
+ return topics.map(t=>({...t,items:[t.id===26?3:1,5,9,examples[t.id-1]].map((rank,j)=>({...make(t.id,t.id*1730+rank,j===3),points:1,number:j+1,key:t.id+':'+j,part:j===3?'Booklet':alphabet[j]}))}))
 }
 export function materialize(s){
- return topics.map((t,i)=>{
-  const items=(s.draws[i]||[]).map((draw,j)=>({...make(t.id,draw),practice:!!s.topic,key:t.id+':'+j,part:s.topic?String(j+1):alphabet[j],number:j+1,points:s.topic?1:spec[i][1]}))
+ return topics.slice(0,s.draws.length).map((t,i)=>{
+  const items=(s.draws[i]||[]).map((draw,j)=>({...make(t.id,draw),practice:!!s.topic,key:t.id+':'+j,part:s.topic?String(j+1):alphabet[j],number:j+1,points:pointsFor(s,i)}))
   return {...t,items,marks:add(items.map(q=>q.points))}
  })
 }
@@ -363,6 +399,16 @@ export function grade(q,values=[]){
   const metricHint=q.stats?({Mode:'Count how often each value occurs. The value with the most copies wins.',Median:'Sort the list before choosing the middle. If two middle values remain, take their mean.',Mean:'Add all the values, including repeats, then divide by the count.',Range:'Take the smallest value away from the largest.'})[f.name]:''
   const hint=f.name&&q.grid?'Check box '+f.name+'. Find a row or column with a single gap. Subtract the known values from the total.':metricHint||q.tip||q.steps[0][0]
   if(!s)return {ok:false,why:'Try this part using the steps below.'}
+  if(q.tally?.kind==='mean'){
+   const {count,values,item,boxes,sum,mean}=q.tally
+   const x=Number(s)
+   if(x!==mean){
+    if(x===sum)return {ok:false,why:'You found the total number of '+item+'. Now divide by the '+count+' '+boxes+'.'}
+    if(x===count)return {ok:false,why:'You found the number of '+boxes+'. Divide the total number of '+item+' by this count.'}
+    if(x===sum/values.length||x===add(values)/values.length)return {ok:false,why:'There are '+values.length+' different values but '+count+' '+boxes+'. Use each value as many times as its frequency shows.'}
+    if(x<values[0]||x>values.at(-1))return {ok:false,why:'The mean must be between '+values[0]+' and '+values.at(-1)+'. Check the row totals and the number of '+boxes+'.'}
+   }
+  }
   if(kind==='letter')return {ok:s.replace(/[.)]$/,'')===answer,why:'Read the definition for '+f.name+' again. '+vocabRules[words.indexOf(f.name)]}
   if(kind==='day')return {ok:[answer,({mon:'monday',tue:'tuesday',wed:'wednesday',thu:'thursday',fri:'friday',sat:'saturday'})[answer]].includes(s),why:'Read the day below the highest point.'}
   if(q.id===11&&Math.abs(Number(s)-Math.sqrt(q.root.n))<.051&&Number(s)!==Number(answer))return {ok:false,why:'Round the estimate to just one decimal place.'}

@@ -141,3 +141,99 @@
  .termPage .frac{font-size:.88em}
  .termPage .frac span{padding:.02em .08em}
 }
+
+/* Frequency tables use a separate two-column version for paper. */
+@media screen{
+ .counts{max-width:390px}
+ .counts td:first-child{color:#453096;font-weight:bold}
+ .termVisual:has(.tallyDemo){background:#f7f6ff;padding:14px}
+ .tallyDemo{width:100%;max-width:450px;color:#30375b;font-size:.95rem;background:#f7f6ff;border-radius:12px}
+ .tallyDemo p{font-size:.92rem;font-weight:bold;margin:0 0 11px;text-align:center}
+ .solvedCounts :is(td,th){padding:4px;font-size:.9rem}
+ .solvedCounts thead th{padding:9px 5px}
+ .solvedCounts tfoot{background:#e8e4fb;color:#392881;font-weight:700}
+ .solvedCounts tfoot th{background:inherit}
+ .solvedCounts tfoot :is(th,td){padding:9px 4px}
+ .solvedCounts .picked{background:#fff3dc}
+ .solvedCounts b{font-size:inherit;color:#3e2f93}
+ .chooseValue{background:#f0edff;color:#5033ad;min-width:50px;min-height:33px;padding:4px 8px;font-weight:bold;border:1px solid #d5ccff;border-radius:8px;cursor:pointer}
+ .chooseValue[aria-pressed=true]{background:#5b3fc2;color:white;border-color:#5b3fc2}
+ .tallyBoxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:271px;margin:17px auto 10px;gap:7px}
+ .tallyBoxes span{text-align:center;border-radius:4px 4px 8px 8px;padding:4px 0 6px;border:1px solid #d7daed;border-top:4px double #b3bce0;background:#fff;color:#5a6380;font-weight:700;font-variant-numeric:tabular-nums}
+ .tallyBoxes .lit{background:#ffe5ac;border-color:#dd982d;color:#733b0a;box-shadow:0 2px 0 #f6c875}
+ .tallyCaption{text-align:center;line-height:1.55;font-size:.92rem;padding:3px 4px 10px}
+ .tallyCaption strong{display:block;color:#5031a9;margin-top:3px;font-size:1.05rem}
+ .semester .lookupDetails .tallyDemo,.semester .keyEntry .tallyDemo,.semester .walkthrough .tallyDemo{padding:12px}
+}
+@media screen and (max-width:540px){
+ .semester .termVisual:has(.tallyDemo){padding:9px 5px}
+ .semester .solvedCounts :is(td,th){font-size:.78rem;padding:4px 2px}
+ .semester .solvedCounts button{min-width:40px;padding:4px}
+ .semester .lookupDetails .tallyDemo,.semester .keyEntry .tallyDemo,.semester .walkthrough .tallyDemo{padding:8px 3px}
+ .tallyCaption{font-size:.83rem}
+}
+@media print{
+ .fullTerm .ex26 .termRow{grid-template-columns:0 1fr}
+ .fullTerm .ex26 .termArt{margin-top:5mm}
+ .fullTerm .ex26 .counts{width:93mm;margin:0 0 0 5mm;font-size:12pt}
+ .fullTerm .ex26 .counts :is(td,th){height:10mm;width:50%}
+ .singleTopic .ex26 .termTask{display:grid;grid-template-columns:1fr 66mm;gap:6mm;align-items:start}
+ .singleTopic .ex26 .termArt{margin-top:0}
+ .singleTopic .ex26 .counts :is(th,td){font-size:10pt;padding:.45mm 1mm;height:7.4mm}
+ .singleTopic .ex26 .counts th{height:8.5mm}
+}
+
+/* Lesson introductions pair every point with an example that stays visible. */
+.lessonPage>.lessonhead{padding:16px 27px;min-height:110px}
+.lessonPage>.lessonhead .art{width:93px;margin:-5px 0}
+.lessonGuide{background:white;border:1px solid var(--line);border-radius:16px;margin:17px auto 22px;box-shadow:var(--shadow);overflow:hidden}
+.lessonGuide h2{display:flex;align-items:center;gap:12px;padding:15px 25px;background:#eef4ff;color:#203e7d;font-size:1.16rem;line-height:1.4;letter-spacing:-.02em}
+.semester .lessonGuide h2{background:#f0edff;color:#422b88}
+.lessonGuide h2 span{overflow-wrap:anywhere;min-width:0}
+.lessonGuide ul{padding:0 25px;margin:0;list-style:none}
+.lessonGuide li{--tint:#e7f0ff;--tone:#2454ad;display:grid;align-items:center;gap:24px;grid-template-columns:1.16fr 1fr;padding:15px 0}
+.lessonGuide li+li{border-top:1px solid #e6eaf5}
+.lessonGuide li:nth-child(2){--tint:#eee8ff;--tone:#673ab8}
+.lessonGuide li:nth-child(3){--tint:#ffefd6;--tone:#944a09}
+.lessonGuide li:nth-child(4){--tint:#f9e6f4;--tone:#9b3372}
+.guideText{position:relative;padding-left:22px;min-width:0}
+.guideText:before{content:'';position:absolute;left:1px;top:.55em;border-radius:100%;width:9px;height:9px;background:var(--tone);box-shadow:0 0 0 4px var(--tint)}
+.guideText b{font-size:1.08rem;line-height:1.3;color:var(--tone)}
+.guideText p{font-size:1rem;color:#35415d;line-height:1.42;margin-top:3px}
+.guideCalc{color:#22385e;font:700 1.13rem/1.5 Nunito,DM,sans-serif;overflow-wrap:anywhere;min-width:0}
+.guideCalc>div{white-space:pre-wrap}
+.guideCalc>div+div{margin-top:5px}
+.guideCalc mark{display:inline-block;vertical-align:middle;border-radius:7px;padding:1px 7px;background:var(--tint);color:var(--tone);white-space:normal;max-width:100%}
+.guideCalc small{display:block;color:#47577a;font:400 .93rem/1.4 DM,sans-serif;margin-bottom:4px}
+.statGuide li{grid-template-columns:minmax(0,1.42fr) minmax(0,1fr) minmax(0,1fr);gap:22px}
+.guideNumbers{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-width:274px;width:100%}
+.guideNumbers span{display:grid;place-items:center;min-height:35px;font-size:1rem;font-weight:bold;border:1px solid #e0e5f1;color:#586785;border-radius:9px;background:#f7f9fd;font-variant-numeric:tabular-nums}
+.guideNumbers .selected{background:var(--tint);color:var(--tone);border:1.5px solid var(--tone);box-shadow:inset 0 -2px 0 var(--tone)}
+.fairShare{margin-top:16px;padding:18px;border:1px solid #e7e1fb;background:#f8f6ff;color:#353060;border-radius:14px}
+.fairShare b,.fairShare strong{font-size:1.08rem;color:#453289}
+.fairShare p{margin:6px 0;line-height:1.46}
+.extraShare{display:flex;gap:2px;margin:12px 0}
+.extraShare i{height:20px;flex:1;background:#e6e1fa;border:1px solid #c8bfea;border-radius:3px}
+.extraShare i.taken{background:#7655c8;border-color:#603ebb}
+@media(max-width:980px){
+ .statGuide li{grid-template-columns:1fr .87fr;gap:8px 18px}
+ .statGuide .guideText{grid-row:span 2}
+ .guideCalc{font-size:1.05rem}
+ .guideNumbers{max-width:245px}
+}
+@media(max-width:665px){
+ .lessonPage>.lessonhead{padding:16px 18px;min-height:0}
+ .lessonGuide{border-radius:14px;margin:13px 0 18px}
+ .lessonGuide h2{font-size:1.04rem;gap:9px;padding:13px 14px}
+ .lessonGuide ul{padding:0 15px}
+ .lessonGuide li{grid-template-columns:minmax(0,1fr);align-items:start;padding:14px 0;gap:9px}
+ .guideText{padding-left:19px}
+ .statGuide .guideText{grid-row:auto}
+ .guideText p{font-size:.96rem}
+ .guideCalc,.guideNumbers{margin-left:19px;width:calc(100% - 19px)}
+ .guideNumbers{max-width:257px}
+ .guideNumbers span{min-height:31px}
+ .guideCalc{font-size:1.02rem}
+ .guideCalc small{font-size:.88rem}
+}
+

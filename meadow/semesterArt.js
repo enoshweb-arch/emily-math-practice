@@ -38,8 +38,29 @@ export function graph(plot,solved=false,paper=false,full=false){
  }
  return `<svg class="graph" role="img" aria-label="${esc((draw?'':'Blank grid · ')+type+' chart · '+unit+' · '+labels.map((v,i)=>v+(draw?' '+values.map((row,j)=>keys[j]+' '+(!solved&&i===hide&&j===1?'missing':row[i])).join(', '):'')).join('. '))}" viewBox="0 0 500 ${bottom+32}">${svg}</svg>`
 }
+function frequencyArt(t,solved){
+ const {item,boxes,values,freq,subtotals,which,count,kind,sum}=t
+ const heads=['Number of '+item,'Frequency']
+ if(!solved)return table(heads,values.map((v,i)=>[v,freq[i]]),'counts')
+ const summary=kind!=='count'
+ const total=kind==='sum'||kind==='mean'
+ const rows=values.map((v,i)=>`<tr data-row="${i}" class="${i===which?'picked':''}">
+   <td><button type="button" class="chooseValue" data-freq="${i}" aria-pressed="${i===which}" aria-label="Show the group with ${v} ${item} each">${v}</button></td>
+   <td>${freq[i]}</td>${summary?'<td>'+v+' × '+freq[i]+' = <b>'+subtotals[i]+'</b></td>':''}
+  </tr>`).join('')
+ const totals=kind==='group'?'':`<tfoot><tr><th>Total</th><td>${count}</td>${total?'<td>'+sum+'</td>':''}</tr></tfoot>`
+ return `<section class="tallyDemo">
+   <p>Choose a value to see its group.</p>
+   <table class="termTable solvedCounts"><thead><tr><th>${item[0].toUpperCase()+item.slice(1)}</th><th>Frequency</th>${summary?'<th>Row total</th>':''}</tr></thead><tbody>${rows}</tbody>${totals}</table>
+   <div class="tallyBoxes" aria-hidden="true">${values.map((v,i)=>
+     ('<span data-value="'+i+'" class="'+(i===which?'lit':'')+'">'+v+'</span>').repeat(freq[i])).join('')}</div>
+   <div aria-live="polite" class="tallyCaption">${values.map((v,i)=>`<span data-caption="${i}" ${i===which?'':'hidden'}>${freq[i]} of the ${count} ${boxes} ${freq[i]===1?'holds':'hold'} ${v} ${item}${freq[i]===1?'':' each'}.${summary?'<strong>'+v+' × '+freq[i]+' = '+subtotals[i]+' '+item+'</strong>':''}</span>`).join('')}</div>
+  </section>`
+}
+
 export function questionArt(q,solved=false,paper=false,full=false){
  let out=''
+ if(q.tally)out+=frequencyArt(q.tally,solved)
  if(q.formula)out+=`<div class="formulaLine">P = <span class="frac"><span>${math(q.formula[0])}</span><span>${q.formula[1]}</span></span></div>`
  if(q.match){
   const {names,defs}=q.match
@@ -67,7 +88,7 @@ function blocks(n,d){
 export function visual(q,explain=true){
  if(!explain)return questionArt(q)
  let v=''
- if(q.plot||q.grid||q.match)v=questionArt(q,true)
+ if(q.plot||q.grid||q.match||q.tally)v=questionArt(q,true)
  else if(q.stats){
   const {ordered,mode,asks}=q.stats,n=ordered.length
   v='<div class="ordered">'+ordered.map((a,i)=>'<b class="'+(asks.includes(2)&&Math.abs(i-(n-1)/2)<1?'middle ':'')+(asks.includes(0)&&a===mode?'mode ':'')+(asks.includes(1)&&(i===0||i===n-1)?'end':'')+'">'+a+'</b>').join('')+'</div><small>'+[asks.includes(2)?'Shaded centre for median':'',asks.includes(0)?'Underline for mode':'',asks.includes(1)?'Outlined ends for range':''].filter(Boolean).join(' · ')+'</small>'
@@ -89,7 +110,7 @@ export function visual(q,explain=true){
  else v=tileList(q.tiles||[q.expr||q.steps[0][1],q.steps[0][1],q.answer].filter((v,i,a)=>a.indexOf(v)===i))
  return '<div class="visual termVisual">'+v+'</div>'
 }
-export const workedArt=q=>q.plot||q.grid||q.match?questionArt(q,true):''
+export const workedArt=q=>q.plot||q.grid||q.match||q.tally?questionArt(q,true):''
 
 
 export function drawing(id){
@@ -104,6 +125,11 @@ export function drawing(id){
    const h=21+(id*9+j*41)%54
    return box(12+j*23,91-h,17,h,j%2&&id===7?'#ffb75a':fill,5)+(id===8?box(12+j*23,91-h,17,h*.48,'#feab51',4):'')
   }).join('')+line(9,94,105,94,dark,3)
+ }else if(id===26){
+  art=box(11,14,91,87,dark,14)+box(11,10,91,86,fill,14)+box(19,18,75,15,'#f8cb75',5)
+  for(let i=0;i<3;i++){
+   art+=box(20,40+17*i,23,11,'#ffffff',3)+box(51,40+17*i,[25,42,16][i],'#e6f4ff',3)
+  }
  }else if(id===5){
   art=box(10,18,92,76,fill,9)+Array.from({length:9},(_,i)=>box(16+i%3*29,25+Math.floor(i/3)*22,23,16,i<3?'#ffc068':'#fff',3)).join('')
  }else if([15,16,17,18,19,24,25].includes(id)){

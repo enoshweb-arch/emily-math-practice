@@ -1,7 +1,7 @@
 // Only completed attempts are synced. Device-local drafts and working notes stay here.
 const url='https://xjmsrfkrqxocnrtogqip.supabase.co/functions/v1/maths-meadow-progress'
 const semester=new URLSearchParams(globalThis.location?.search||'').get('exam')==='2'
-const parts=semester?(await import('./semester.js?v=8')).counts:[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2]
+const parts=semester?(await import('./semester.js?v=9')).counts:[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2]
 const profile=semester?'meadow.semester.private.v1':'meadow.private.v1', encoder=new TextEncoder()
 function b64(bytes){
  let s=''
@@ -78,7 +78,7 @@ export async function sync(rows,linkCode=null){
       !(r.topic===null||Number.isInteger(r.topic)&&r.topic>=1&&r.topic<=parts.length)||
       ![r.pct,r.earned,r.total].every(n=>Number.isFinite(n)&&n>=0&&n<=100)||
       !(r.keys===null||Array.isArray(r.keys)&&r.keys.length<=69&&r.keys.every(k=>typeof k==='string'&&/^[0-9]{1,2}:(?:[0-9]|1[0-9])$/.test(k)))||
-      (r.draws!=null&&(!Array.isArray(r.draws)||r.draws.length!==parts.length||!r.draws.every((v,i)=>
+      (r.draws!=null&&(!Array.isArray(r.draws)||(r.draws.length!==parts.length&&!(semester&&r.draws.length===25&&(!r.topic||r.topic<=25)))||!r.draws.every((v,i)=>
         r.topic&&r.topic!==i+1?v===null:Array.isArray(v)&&(r.worksheet?[12,20].includes(v.length):v.length===(r.topic?10:parts[i]))&&v.every(n=>Number.isInteger(n)&&n>0&&n<=4000000009))))||
       !r.answers||typeof r.answers!=='object'||!Object.values(r.answers).every(a=>Array.isArray(a)&&a.every(v=>v===null||typeof v==='string'&&v.length<=84)))throw Error('data')
    r.work={}

@@ -1,16 +1,17 @@
+import {guide,fairShare} from './explain.js?v=9'
 import {stages,stageIndex,part,total,percentage,setFlag,markError,partLabel} from './paper.js?v=8'
-import {sync,mergeResults,deviceCode} from './sync.js?v=8'
+import {sync,mergeResults,deviceCode} from './sync.js?v=9'
 import {esc,math,fields} from './maths.js?v=8'
 import {icon} from './art.js?v=4'
 const semester=new URLSearchParams(location.search).get('exam')==='2'
-const course=semester?await import('./semester.js?v=8'):await import('./drills.js?v=6')
+const course=semester?await import('./semester.js?v=9'):await import('./drills.js?v=6')
 const {createSet,materialize}=course
 const {generate}=semester?course:await import('./content.js')
 const {grade}=semester?course:await import('./maths.js?v=8')
-const {drawing,visual,banner,workedArt}=semester?await import('./semesterArt.js?v=8'):await import('./art.js?v=4')
-const {newSheet,similar,paperID,pageCode,lookupCode,printPages,newMock,printMock}=semester?await import('./semesterPaper.js?v=8'):await import('./paper.js?v=8')
+const {drawing,visual,banner,workedArt}=semester?await import('./semesterArt.js?v=9'):await import('./art.js?v=4')
+const {newSheet,similar,paperID,pageCode,lookupCode,printPages,newMock,printMock}=semester?await import('./semesterPaper.js?v=9'):await import('./paper.js?v=8')
 const examName=semester?'Exam 2 · Semester A':'Exam 1 · Algebra & Fractions'
-const mockPages=semester?course.groups.length:16
+const pageCount=s=>semester?course.pagesFor(s).length:16
 const mockPage=id=>semester?1+course.groups.findIndex(ids=>ids.includes(id)):id
 document.documentElement.classList.toggle('semester',semester)
 document.getElementById(semester?'examTwo':'examOne').setAttribute('aria-current','page')
@@ -28,6 +29,12 @@ try{
 if(location.hash.startsWith('#family/'))history.replaceState(null,'','#answers')
 state.sheets??={}
 state.earlierSheets??={}
+// Preserve a running or paused timer. Keep a direct route to an untimed earlier paper.
+if(semester&&state.mockPaper&&course.isEarlierMock(state.mockPaper)&&!state.mockPaper.deadline&&state.mockPaper.remaining===undefined){
+ state.earlierMockCode=paperID(state.mockPaper)
+ state.mockPaper=null
+ save()
+}
 // Keep any unfinished work from the older paper format on the device.
 for(const [id,s] of Object.entries(state.sheets)){
  if(s.codeVersion===1)continue
@@ -73,7 +80,9 @@ function openPlan(){
 }
 function skillStage(id,score){
  const earned=score>=90?4:score>=70?3:score>0?2:1
- const start=1+((parseInt(state.plan?.at(-1-Math.floor((original.length-id)/2))||'0',16)>>>((original.length-id)%2*2))&3)
+ // The extra topic uses the two previously unused bits, so earlier plan links still work.
+ const slot=semester?(id===26?25:25-id):original.length-id
+ const start=1+((parseInt(state.plan?.at(-1-Math.floor(slot/2))||'0',16)>>>((slot%2)*2))&3)
  return Math.max(start,earned)
 }
 function skillLabel(level){
@@ -129,11 +138,11 @@ function lesson(id,index=0){
  example=index
  state.last=id;save()
  root.innerHTML='<div class="reading lessonPage">'+subnav('<div class="actions">'+sheetButton(id,'secondary compact')+btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary compact','pencil')+'</div>')+
- heading(t,t.intro)+'<div class="tip">'+icon('bulb',23)+'<div>'+esc(t.rule)+'</div></div>'+
+ heading(t,'')+guide(t.id,semester)+
  '<section class="panel example"><div class="between"><h2>Worked example'+(t.items.length>1?'s':'')+'</h2><span class="muted">'+(index+1)+' of '+t.items.length+'</span></div>'+
  (t.items.length>1?'<div class="partnav" aria-label="Examples">'+t.items.map((v,i)=>'<button aria-pressed="'+(i===index)+'" data-do="example:'+i+'">'+v.part+'</button>').join('')+'</div>':'')+
  '<div class="exgrid"><div><div class="eyebrow">'+question(q)+'</div>'+stem(q,semester)+(q.cells?table(q):'')+visual(q)+'</div><div><h3>How to solve it</h3>'+working(q,false)+
- '<div class="answer">'+icon('check')+'<span>'+formatAnswer(q)+'</span></div></div></div>'+
+ '<div class="answer">'+icon('check')+'<span>'+formatAnswer(q)+'</span></div>'+fairShare(q)+'</div></div>'+
  (t.items.length>1?'<div class="controls">'+(index?btn('Previous example','example:'+(index-1),'text'):'<span></span>')+(index+1<t.items.length?btn('Next example','example:'+(index+1),'secondary') :'<span></span>')+'</div>':'')+'</section>'+
  '<div class="endrow"><p>10 practice exercises or a printable set of 12</p><div class="actions">'+sheetButton(id)+btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary','pencil')+'</div></div></div>'
 }
@@ -143,7 +152,7 @@ const mockAddress=s=>'answers/'+paperID(s).replaceAll(' ','')
 function mock(){
  page('Mock test','mock')
  const paper=state.mockPaper??=newMock(state.history)
- const topics=dataFor(paper)
+ const topics=dataFor(paper),mockPages=pageCount(paper)
  save()
  root.innerHTML=`<div class="reading mockView">
   ${subnav('<span class="sheetID">Test '+paperID(paper)+'</span>')}
@@ -154,6 +163,8 @@ function mock(){
    <div class="actions">${btn('Print mock test','print','primary','print')}${btn('New test','newmock','secondary','reload')}</div>
    <div class="codeHint">${icon('sheet',17)}<span>Parents can use the code on each page to <a href="#answers">check answers and record the score</a>.</span></div>
   </section>
+  ${semester&&mockPages===14?'<p class="codeHint">This test has 14 pages. Choose New test for all 15 pages, including Exercise 26.</p>':''}
+  ${semester&&state.earlierMockCode?'<p class="codeHint"><a href="#answers/'+state.earlierMockCode.replaceAll(' ','')+'">Check an earlier 14-page test · '+esc(state.earlierMockCode)+'</a></p>':''}
   <section class="paperClock" aria-label="Mock test timer"></section>
   ${state.test?'<p class="codeHint"><a href="#test">Resume your earlier on-screen test</a></p>':''}
   ${topics.map(t=>`<section class="sheetGroup">
@@ -589,7 +600,7 @@ function answerRow(q,mock=false){
    </details>`
 }
 function mockKey(box,sheet,chosen,address){
- const topics=dataFor(sheet)
+ const topics=dataFor(sheet),mockPages=pageCount(sheet)
  const saved=state.history.find(s=>s.paperMock===1&&s.seed===sheet.seed)
  const jumpList=Array.from({length:mockPages+1},(_,i)=>i).map(n=>`<option value="${n}" ${n===chosen?'selected':''}>${n?'Page '+n:'All pages'}</option>`).join('')
  box.innerHTML=`<section class="mockKey">
@@ -664,7 +675,7 @@ function answerLookup(code=''){
  const show=()=>{
   const compact=input.value.toUpperCase().replace(/[\s\u200e\u200f]/g,'').replace(/[‐‑–−]/g,'-')
   if(/^\d{4}-?\d{4}(-?\d{1,2})?$/.test(compact)&&compact.startsWith('0')!==semester){
-   location.assign('?v=8'+(semester?'':'&exam=2')+'#answers/'+compact)
+   location.assign('?v=9'+(semester?'':'&exam=2')+'#answers/'+compact)
    return
   }
   const {sheet,page:chosen,error:message}=lookupCode(input.value,[...Object.values(state.earlierSheets),...state.history])
@@ -750,6 +761,15 @@ document.addEventListener('keydown',e=>{
  }
 })
 document.addEventListener('click',e=>{
+ const group=e.target.closest('[data-freq]')
+ if(group){
+  const card=group.closest('.tallyDemo'),row=group.dataset.freq
+  for(const el of card.querySelectorAll('[data-freq]'))el.setAttribute('aria-pressed',el===group)
+  for(const el of card.querySelectorAll('[data-row]'))el.classList.toggle('picked',el.dataset.row===row)
+  for(const el of card.querySelectorAll('[data-value]'))el.classList.toggle('lit',el.dataset.value===row)
+  for(const el of card.querySelectorAll('[data-caption]'))el.hidden=el.dataset.caption!==row
+  return
+ }
  const sw=e.target.closest('[data-switch]')
  if(sw){
   const active=sw.parentElement.classList.toggle('swapped')

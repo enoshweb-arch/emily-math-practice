@@ -1,5 +1,5 @@
-import {createSet,materialize,topics,groups,fingerprint} from './semester.js?v=8'
-import {questionArt} from './semesterArt.js?v=8'
+import {createSet,materialize,topics,groups,pagesFor,fingerprint} from './semester.js?v=9'
+import {questionArt} from './semesterArt.js?v=9'
 import {math,esc} from './maths.js?v=4'
 import {stages,part} from './paper.js?v=8'
 
@@ -19,7 +19,9 @@ export function paperID(s){
 }
 export const pageCode=(s,p)=>paperID(s)+(p?'-'+String(p).padStart(s.topic?1:2,'0'):'')
 function build(topic,seed){
- return {mode:topic?'practice':'test',topic,seed,codeVersion:1,draws:createSet(seed,topic,[],12),keys:null,answers:{},work:{},deadline:0,
+ const draws=createSet(seed,topic,[],12)
+ if(!topic&&seed<=100000)draws.length=25
+ return {mode:topic?'practice':'test',topic,seed,codeVersion:1,draws,keys:null,answers:{},work:{},deadline:0,
   ...(topic?{worksheet:true,started:Date.now(),checked:false,at:0,selfMark:{correct:null,wrong:[],hard:[]}}:{paperMock:1})}
 }
 function fresh(topic,recent){
@@ -27,7 +29,7 @@ function fresh(topic,recent){
  const prior=previous.slice(0,2).map(s=>new Set(materialize(s).flatMap(t=>t.items.map(fingerprint))))
  let best,low=Infinity
  for(let i=0;i<36;i++){
-  const seed=randomSeed(topic?25000:100000)
+  const seed=topic?randomSeed(25000):100000+randomSeed(100000)
   if(previous.some(s=>s.seed===seed))continue
   const p=build(topic,seed)
   if(!prior.length)return p
@@ -37,7 +39,7 @@ function fresh(topic,recent){
   if(overlap<low){best=p;low=overlap}
  }
  if(best)return best
- let seed=1
+ let seed=topic?1:100001
  while(previous.some(s=>s.seed===seed))seed++
  return build(topic,seed)
 }
@@ -53,7 +55,8 @@ export function lookupCode(value){
  if(!m||check(m[1]+m[2]))return {error:'Check the 8 digits on your paper, including the first zero.'}
  const n=Number((m[1]+m[2]).slice(0,7)),topic=n<800000?n%32+1:null,page=+(m[3]||0)
  if(topic>topics.length)return {error:'This topic code is not available. Check the printed digits.'}
- if(m[3]&&(!page||page>(topic?3:groups.length)||m[3].length!==(topic?1:2)))return {error:topic?'Use page 1, 2 or 3.':'Use the two digits after the dash, from 01 to '+groups.length+'.'}
+ const limit=topic?3:n<900000?14:groups.length
+ if(m[3]&&(!page||page>limit||m[3].length!==(topic?1:2)))return {error:topic?'Use page 1, 2 or 3.':'Use the two digits after the dash, from 01 to '+limit+'.'}
  return {sheet:build(topic,topic?1+Math.floor(n/32):n-800000+1),page}
 }
 const pageFoot=(s,p)=>`<div class="examFoot"><span>Page code <b>${pageCode(s,p)}</b></span>· ${p} ·<small>Exam 2 · Semester A</small></div>`
@@ -61,7 +64,7 @@ const prompts={3:'Find the highest common factor of each pair.',4:'Find the lowe
 function row(q,i,worksheet=false){
  const text=prompts[q.id]&&q.expr?'':q.p
  const art=questionArt(q,false,true,!worksheet)
- const label=worksheet?part(q.number):q.part+')'
+ const label=worksheet?part(q.number):q.id===26?'':q.part+')'
  const eq=q.expr?math(q.expr)+([12,15,16,17,18,19,22].includes(q.id)?' =':''):''
  const cls=q.plot?' withPlot':''
  return `<div class="termRow${cls}"><b>${label}</b><div class="termTask"><div>${math(text)}${eq&&text?' &nbsp; ':''}${eq}</div>${art}</div></div>`
@@ -73,7 +76,7 @@ function section(id,items,worksheet=false){
  const name=topics[id-1].title
  const points=items.reduce((sum,q)=>sum+q.points,0)
  return `<section class="termExercise ex${id}">
-  <div class="termExHead"><strong>Exercise ${id} &nbsp; · &nbsp; ${esc(name)}</strong><span>(${points} marks)</span></div>
+  <div class="termExHead"><strong>Exercise ${id} &nbsp; · &nbsp; ${esc(name)}</strong><span>(${points} ${points===1?'mark':'marks'})</span></div>
   ${prompts[id]?'<div class="termPrompt">'+prompts[id]+'</div>':''}
   ${id===20?conversions(items,worksheet):'<div class="termRows" style="--rowcount:'+items.length+'">'+items.map((q,i)=>row(q,i,worksheet)).join('')+'</div>'}
  </section>`
@@ -85,5 +88,5 @@ export function printPages(s,items){
  return '<div class="paperPrint termPrint" aria-hidden="true">'+stages.map((st,i)=>page(s,i+1,'Worksheet · '+st,section(s.topic,items.slice(i*4,i*4+4),true),'singleTopic')).join('')+'</div>'
 }
 export function printMock(s,data){
- return '<div class="paperPrint termPrint" aria-hidden="true">'+groups.map((ids,i)=>page(s,i+1,'Semester A · Mock test · 70 minutes · 100 marks',ids.map(id=>section(id,data[id-1].items)).join(''),'fullTerm termPage'+(i+1))).join('')+'</div>'
+ return '<div class="paperPrint termPrint" aria-hidden="true">'+pagesFor(s).map((ids,i)=>page(s,i+1,'Semester A · Mock test · 70 minutes · 100 marks',ids.map(id=>section(id,data[id-1].items)).join(''),'fullTerm termPage'+(i+1))).join('')+'</div>'
 }
