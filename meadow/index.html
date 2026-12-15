@@ -5,19 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Explore 16 illustrated maths lessons. Practise, print a 12-question worksheet for any topic and print a 100-mark mock test with a 70-minute timer.">
+  <meta name="description" content="Choose Exam 1 or Semester A. Explore worked examples, print worksheets and try a timed 100-mark mock test.">
   <title>Maths Meadow</title>
   <link rel="icon" href="sprout.svg?v=4">
   <link rel="preload" href="fonts/DMSans_700Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="sheet.css?v=7">
-  <script type="module" src="app.js?v=7"></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="sheet.css?v=8">
+  <link rel="stylesheet" href="semester.css?v=8">
+  <script type="module" src="app.js?v=8"></script>
 </head>
 <body>
   <header><div class="wrap topbar">
     <a class="brand" href="#home"><img src="sprout.svg?v=4" width="44" height="44" alt="">Maths Meadow</a>
     <nav aria-label="Main"></nav>
   </div></header>
+  <div class="wrap examSwitch" role="navigation" aria-label="Choose an exam">
+    <a href="?v=8#home" id="examOne"><span>Exam 1</span><strong>Algebra &amp; Fractions</strong></a>
+    <a href="?v=8&amp;exam=2#home" id="examTwo"><span>Exam 2</span><strong>Semester A</strong></a>
+  </div>
   <main tabindex="-1" id="app" class="wrap"></main>
   <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
   <div id="notice" aria-live="polite"></div>

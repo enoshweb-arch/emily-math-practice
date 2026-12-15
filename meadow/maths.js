@@ -4,7 +4,7 @@ export function rat(n,d=1,improper=false){
  if(d===1)return String(n)
  return n>d&&!improper?Math.floor(n/d)+' '+n%d+'/'+d:n+'/'+d
 }
-export const clean=s=>String(s??'').trim().toLowerCase().replace(/[−–]/g,'-').replace(/[·×⋅]/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/³/g,'^3').replace(/,/g,'.').replace(/\s*\/\s*/g,'/')
+export const clean=s=>String(s??'').trim().toLowerCase().replace(/[−–]/g,'-').replace(/[·×⋅]/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/³/g,'^3').replace(/⁴/g,'^4').replace(/,/g,'.').replace(/\s*\/\s*/g,'/')
 export const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export function math(s){
  return esc(s).replace(/(\d+)\/(\d+)/g,'<span class="frac"><span>$1</span><span>$2</span></span>').replace(/-/g,'−').replace(/\^2/g,'²')

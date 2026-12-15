@@ -1,6 +1,8 @@
 // Only completed attempts are synced. Device-local drafts and working notes stay here.
 const url='https://xjmsrfkrqxocnrtogqip.supabase.co/functions/v1/maths-meadow-progress'
-const profile='meadow.private.v1', encoder=new TextEncoder()
+const semester=new URLSearchParams(globalThis.location?.search||'').get('exam')==='2'
+const parts=semester?(await import('./semester.js?v=8')).counts:[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2]
+const profile=semester?'meadow.semester.private.v1':'meadow.private.v1', encoder=new TextEncoder()
 function b64(bytes){
  let s=''
  for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
@@ -20,7 +22,7 @@ export function deviceCode(make=false){
 async function identity(code){
  if(!code||!/^[A-Za-z0-9_-]{43}$/.test(code)||b64(un64(code))!==code)throw new Error('code')
  const key=await crypto.subtle.importKey('raw',un64(code),'AES-GCM',false,['encrypt','decrypt'])
- const hash=await crypto.subtle.digest('SHA-256',encoder.encode('meadow:profile:v1:'+code))
+ const hash=await crypto.subtle.digest('SHA-256',encoder.encode((semester?'meadow:semester:v1:':'meadow:profile:v1:')+code))
  const auth=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
  return {key,auth}
 }
@@ -73,11 +75,11 @@ export async function sync(rows,linkCode=null){
   if(!Array.isArray(remote)||remote.length>60||!remote.every(v=>v&&Number.isSafeInteger(v.finished)&&Number.isInteger(v.seed)&&['test','practice'].includes(v.mode)))throw Error('data')
   for(const r of remote){
    if(!validSelfMark(r)||(r.worksheet!==undefined&&(r.worksheet!==true||!r.topic||!r.draws||r.mode!=='practice'))||
-      !(r.topic===null||Number.isInteger(r.topic)&&r.topic>=1&&r.topic<=16)||
+      !(r.topic===null||Number.isInteger(r.topic)&&r.topic>=1&&r.topic<=parts.length)||
       ![r.pct,r.earned,r.total].every(n=>Number.isFinite(n)&&n>=0&&n<=100)||
       !(r.keys===null||Array.isArray(r.keys)&&r.keys.length<=69&&r.keys.every(k=>typeof k==='string'&&/^[0-9]{1,2}:(?:[0-9]|1[0-9])$/.test(k)))||
-      (r.draws!=null&&(!Array.isArray(r.draws)||r.draws.length!==16||!r.draws.every((v,i)=>
-        r.topic&&r.topic!==i+1?v===null:Array.isArray(v)&&(r.worksheet?[12,20].includes(v.length):v.length===(r.topic?10:[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2][i]))&&v.every(n=>Number.isInteger(n)&&n>0&&n<=4000000009))))||
+      (r.draws!=null&&(!Array.isArray(r.draws)||r.draws.length!==parts.length||!r.draws.every((v,i)=>
+        r.topic&&r.topic!==i+1?v===null:Array.isArray(v)&&(r.worksheet?[12,20].includes(v.length):v.length===(r.topic?10:parts[i]))&&v.every(n=>Number.isInteger(n)&&n>0&&n<=4000000009))))||
       !r.answers||typeof r.answers!=='object'||!Object.values(r.answers).every(a=>Array.isArray(a)&&a.every(v=>v===null||typeof v==='string'&&v.length<=84)))throw Error('data')
    r.work={}
   }

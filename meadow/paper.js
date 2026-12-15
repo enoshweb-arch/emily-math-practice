@@ -177,7 +177,7 @@ export function printPages(s,items){
     <div class="examInstruction">${grid?'Complete the table below. Give fractions in their simplest form.':instruction[topic]}${italic?'<br><i>Give your answers in the simplest form and as mixed numbers where necessary.</i>':''}</div>
     <div class="printBody">${grid?conversion(qs):qs.map(printRow).join('')}</div>
     <b class="examTotal">(Total: 4 marks)</b>
-    <div class="examFoot"><span>Page code <b>${pageCode(s,i+1)}</b></span>- ${i+1} -<small>Maths Meadow · Answers</small></div>
+    <div class="examFoot"><span>Page code <b>${pageCode(s,i+1)}</b></span>- ${i+1} -<small>Exam 1 · Maths Meadow</small></div>
   </section>`
  }).join('')+'</div>'
 }
@@ -193,7 +193,7 @@ export function printMock(s,topics){
     <div class="examInstruction">${prompt}${note?'<br><i>'+note+'</i>':''}</div>
     <div class="printBody" style="--parts:${items.length}">${items.map(printRow).join('')}</div>
     <b class="examTotal">(Total: ${marks} marks)</b>
-    <div class="examFoot"><span>Page code <b>${pageCode(s,id)}</b></span>- ${id} -<small>Maths Meadow · Answers</small></div>
+    <div class="examFoot"><span>Page code <b>${pageCode(s,id)}</b></span>- ${id} -<small>Exam 1 · Maths Meadow</small></div>
   </section>`
  }).join('')+'</div>'
 }

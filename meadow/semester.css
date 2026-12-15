@@ -1,0 +1,143 @@
+.examSwitch{display:flex;align-items:stretch;margin-top:19px;border-bottom:1px solid #dfe4f2;gap:26px}
+.examSwitch a{display:flex;align-items:center;justify-content:center;gap:10px;font-size:1rem;padding:6px 3px 14px;color:#516380;border-bottom:3px solid transparent;margin-bottom:-1px}
+.examSwitch span{padding:4px 10px;background:#e6ebf7;border-radius:7px;line-height:1.35;font-size:.81rem;font-weight:bold}
+.examSwitch a:hover,.examSwitch a[aria-current]{color:#234dc7;border-color:currentColor}
+.examSwitch #examTwo:hover,.examSwitch #examTwo[aria-current]{color:#6140bd}
+.examSwitch a[aria-current] span{background:#2857dd;color:white}
+.examSwitch #examTwo[aria-current] span{background:#6645c5}
+.hero{margin-top:22px}
+.semester{--blue:#6041c4;--soft:#f3efff;--paper:#f8f8fd}
+.semester .hero{background:radial-gradient(ellipse at 86% 100%,#ad95fd73,transparent 55%),linear-gradient(112deg,#30216d,#5431bb 60%,#7356da)}
+.semester .hero-bg{background:none;display:flex;align-items:center;justify-content:flex-end}
+.semester .hero-bg svg{display:block;width:45%;height:100%;filter:drop-shadow(0 10px 11px #1a095f40)}
+.semester .hero .primary{color:#4b299f}
+.semester .art.semIcon{background:none;max-width:109px}
+.semester .sheetIntro{background:linear-gradient(116deg,#eeeaff,#f6f4ff);border-color:#e4dcff}
+.semester .track>div{background:linear-gradient(90deg,#6540d2,#ad91fa)}
+.semester .sheetID,.semester .clockReadout strong{color:#53359e}
+.semester .termInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
+.termInputs label{font-size:.92rem;font-weight:bold;min-width:0}
+.termInputs .inputbox{margin-top:6px}
+.termInputs .inputbox input{padding:10px}
+.semester .card h3,.semester .expression,.semester .answer,.semester .solution,.semester .keyLine,.semester .problem{overflow-wrap:anywhere}
+.semester .card h3{font-size:clamp(1.15rem,1.56vw,1.37rem)}
+.semester .example .answer,.semester .keyLine{line-height:1.5}
+.semester .example .answer{align-items:flex-start}
+.semester .keyLine strong{font-size:1.18rem;line-height:1.55}
+.semester .keyLine{align-items:baseline}
+.semester .calc{line-height:1.55}
+.semester .keyEntry,.semester .taskBody,.termArt,.termVisual,.semester .exgrid>div{min-width:0}
+.termArt{width:100%;max-width:610px;margin:12px 0}
+.termArt .graph{display:block;width:100%;background:white;border:1px solid #dce1f0;border-radius:10px;padding:8px;margin-top:12px;color:#273457}
+.termTable{width:100%;border-collapse:collapse;font:inherit;font-size:.95rem;background:white}
+.termTable :is(th,td){border:1px solid #c5cde4;text-align:center;padding:7px 4px;line-height:1.45}
+.termTable th,.frequency tr:last-child,.frequency td:last-child{background:#f4f4ff;font-weight:700}
+.termTable strong{color:#5433c0}
+.termTable.matches td{text-align:left;padding-left:9px}
+.matches td:first-child{width:30%;font-weight:700}
+.gapCell{display:inline-block;font-size:.8rem;color:#6248bd;padding:1px 6px;border-radius:6px;font-weight:bold;background:#eae5ff}
+.lineData{font-size:clamp(.65rem,1.3vw,.89rem)}
+.termVisual .termArt{margin:0}
+.termVisual{color:#35295e;gap:12px}
+.termVisual .tileFlow,.ordered,.factorRow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+.termVisual .tileFlow b,.ordered b,.factorRow b{border-radius:8px;display:inline-flex;align-items:center;justify-content:center;overflow-wrap:anywhere;padding:7px 10px;background:#fff;border:1px solid #d8dced;font-size:1.03rem;min-height:38px;max-width:100%}
+.termVisual .tileFlow b:last-child,.ordered b.middle,.factorRow b.shared{background:#e8e1ff;border-color:#a494ed;color:#41228d}
+.termVisual .tileFlow i{font-weight:bold;font-style:normal;color:#57499a}
+.termVisual .ordered b.mode{text-decoration:underline 3px #f4a458;text-underline-offset:4px}
+.termVisual .ordered b.end{border:2px solid #6651bf}
+.termVisual small{text-align:center}
+.wholeRows{width:90%;display:grid;gap:6px}
+.ratioBar{width:100%;height:27px;border:1px solid #9887d2;border-radius:5px;position:relative;background:#fff;overflow:hidden}
+.ratioBar span{display:block;height:100%;background:#9377f2}
+.ratioBar:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(100% - 1px),#d9d3ef 0);background-size:calc(100% / var(--units)) 100%}
+.areaModel{display:grid;width:min(78%,205px);gap:2px}
+.areaModel i{background:#dee2f1;min-height:9px;max-height:30px;aspect-ratio:1;border-radius:2px}
+.areaModel i.first{background:#8bc4fa}
+.areaModel i.second{background:#ffd096}
+.areaModel i.both{background:#7655d1}
+.numberLine{width:100%}
+.formulaLine{font-size:1.6rem;line-height:1.3;font-weight:bold}
+@media(max-width:910px){
+ .semester .hero-bg svg{width:42%}
+ .semester .lineData{font-size:.78rem}
+}
+@media(max-width:665px){
+ .examSwitch{gap:8px;margin-top:10px}
+ .examSwitch a{flex:1;flex-direction:column;padding:4px 0 9px;gap:4px;font-size:.89rem;letter-spacing:-.02em}
+ .examSwitch span{padding:3px 10px;font-size:.73rem}
+ .semester .hero-bg{align-items:end;justify-content:center}
+ .semester .hero-bg svg{width:auto;height:150px}
+ .semester .hero p{max-width:325px}
+ .semester .termTable{font-size:.82rem}
+ .semester .lineData{font-size:.69rem}
+ .semester .termTable :is(th,td){padding:6px 2px}
+ .semester .termArt .graph{padding:2px}
+ .semester .keyLine{display:block}
+ .semester .keyLine strong{display:block;font-size:1.08rem}
+ .semester .sheetView .sheetRow .termArt{margin-left:-41px;width:calc(100% + 41px)}
+ .semester .mockView .sheetRow .termArt{margin-left:-44px;width:calc(100% + 44px)}
+ .semester .termInputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .semester .termInputs label:only-child{grid-column:1/-1}
+ .semester .termInputs .inputbox input{padding:9px}
+ .semester .termInputs .inputbox{gap:5px}
+ .semester .termInputs .inputbox input::placeholder{font-size:.84rem}
+ .semester .termVisual .tileFlow b,.semester .termVisual .ordered b{font-size:.89rem;padding:6px}
+}
+@media(max-width:380px){
+ .examSwitch a{font-size:.8rem}
+ .semester .lineData{font-size:.62rem}
+ .semester .termTable.matches{font-size:.74rem}
+}
+@media print{
+ .examSwitch{display:none!important}
+ .termPage{display:flex;flex-direction:column;gap:6mm;padding:9mm 12mm 5mm 19mm;font:11.5pt/1.35 Calibri,Carlito,Arial,sans-serif}
+ .termPage .printHead{border-bottom:1px solid #999;padding-bottom:3mm}
+ .termPage .examFoot{margin:0}
+ .termExercise{display:flex;flex-direction:column;min-height:0;flex:1}
+ .termExHead{display:flex;justify-content:space-between;margin-bottom:3mm}
+ .termExHead span{font-size:10pt}
+ .termPrompt{margin:0 0 3mm}
+ .termRows{display:grid;grid-template-rows:repeat(var(--rowcount),minmax(0,1fr));flex:1;min-height:0}
+ .termRow{display:grid;grid-template-columns:8mm 1fr;align-items:start;gap:1mm}
+ .termRow>b{font-weight:400}
+ .termTask{min-width:0}
+ .termPage .termArt{max-width:none;margin:2.5mm 0}
+ .termPage .termArt .graph{margin:4mm auto 0;width:100%;height:auto;padding:0;border:none;color:black}
+ .termPage .termTable{font:inherit;background:transparent;font-size:10.5pt}
+ .termPage .termTable :is(th,td){border:1px solid #333;background:none;color:black;padding:1mm 1.5mm;height:8mm}
+ .termPage .termTable.frequency td,.termPage .convertSheet td{height:13mm}
+ .termPage .gapCell{color:#555;display:block;font-size:8pt;text-align:left;background:none;padding:0}
+ .termPage .formulaLine{font-size:15pt}
+ .termPage .ex7 .graph,.termPage .ex8 .graph,.termPage .ex9 .graph,.termPage .ex10 .graph{margin-top:8mm}
+ .termPage .ex10 .termArt .graph{margin-top:10mm}
+ .termPage .termTable.matches :is(th,td){height:8mm}
+ .termPage .termTable.convertSheet td{height:13mm}
+ .termPage .termTable.convertSheet td:first-child,.termPage .termTable.convertSheet th:first-child{border:none;width:7mm;text-align:left}
+ .termPage .ex20 .termTable{margin-top:2mm}
+ .singleTopic .convertSheet td{height:27mm!important}
+ .singleTopic .termRow.withPlot .termTask{font-size:10pt}
+ .singleTopic .termRow.withPlot .termArt{display:grid;grid-template-columns:1fr 1.45fr;gap:4mm;align-items:start;margin:1.7mm 0 0}
+ .singleTopic .termRow.withPlot .graph{margin:0 auto;width:95%}
+ .singleTopic .ex9 .termTask{display:grid;grid-template-columns:1fr 1.55fr;gap:3mm}
+ .singleTopic .ex9 .termRow.withPlot .graph{width:100%}
+ .singleTopic .ex9 .termArt{display:block!important}
+ .singleTopic .termTable.frequency :is(th,td){height:8mm;padding:.6mm;font-size:9pt}
+ .singleTopic .ex5 .termTable.frequency{width:83%}
+ .singleTopic .ex5 .termTable.frequency td{height:9mm}
+ .singleTopic .ex10 .termArt{grid-template-columns:1fr 1.35fr!important}
+ .singleTopic .ex10 .lineData{font-size:8pt}
+ .singleTopic .ex10 .lineData :is(th,td){padding:.55mm;height:7mm}
+ .singleTopic .ex1 .termTable.matches{font-size:9.5pt}
+ .singleTopic .ex1 .termTable.matches :is(th,td){height:6mm;padding:.5mm 1mm}
+ .fullTerm .ex20{flex:1.04}
+ .termPage .matchLine{margin:2mm 0;display:flex;justify-content:space-around;font-size:10pt}
+ .fullTerm .ex10 .lineData{width:63%;margin:auto}
+ .fullTerm .ex11{flex:0.45}
+ .fullTerm .ex15{flex:.57}
+ .fullTerm .ex21{flex:.7}
+ .fullTerm .ex1,.fullTerm .ex5{flex:1.2}
+ .fullTerm .ex12,.fullTerm .ex16{font-size:11pt}
+ .fullTerm .ex12 .termRow,.fullTerm .ex16 .termRow{line-height:1.2}
+ .termPage .frac{font-size:.88em}
+ .termPage .frac span{padding:.02em .08em}
+}
