@@ -114,8 +114,9 @@ function cards(){
 function heading(t,sub=''){
  return '<div class="lessonhead '+colour(t.id)+'"><div><span class="eyebrow">Question '+t.id+' &nbsp;·&nbsp; '+t.category+'</span><h1>'+t.title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+drawing(t.id)+'</div>'
 }
+const withUnits=text=>String(text).replace(/\b1 miles\b/g,'1 mile')
 function working(q,showArt=true){
- return (semester&&showArt?workedArt(q):'')+'<ol class="steps">'+q.steps.map(([why,line])=>'<li><div>'+esc(why)+'<div class="calc">'+math(line)+'</div></div></li>').join('')+'</ol>'
+ return (semester&&showArt?workedArt(q):'')+'<ol class="steps">'+q.steps.map(([why,line])=>'<li><div>'+esc(why)+'<div class="calc">'+math(withUnits(line))+'</div></div></li>').join('')+'</ol>'
 }
 function table(q){
  return '<div class="cells">'+q.cells.map((f,i)=>'<div><small>'+f.name+'</small><b>'+((q.given===i)?math(f.answer)+(f.unit||''):'?')+'</b></div>').join('')+'</div>'
@@ -136,7 +137,7 @@ function lesson(id,index=0){
  (t.items.length>1?'<div class="controls">'+(index?btn('Previous example','example:'+(index-1),'text'):'<span></span>')+(index+1<t.items.length?btn('Next example','example:'+(index+1),'secondary') :'<span></span>')+'</div>':'')+'</section>'+
  '<div class="endrow"><p>10 practice exercises or a printable set of 12</p><div class="actions">'+sheetButton(id)+btn(state.practice?.topic===id&&!state.practice.keys&&state.practice.draws?'Resume practice':'Start practice','start:'+id,'primary','pencil')+'</div></div></div>'
 }
-function formatAnswer(q){return (q.prefix?q.prefix+' = ':'')+(q.unit==='€'?'€':'')+math(q.answer)+(q.unit&&q.unit!=='€'?' '+q.unit:'')}
+function formatAnswer(q){return (q.prefix?q.prefix+' = ':'')+(q.unit==='€'?'€':'')+math(withUnits(q.answer+(q.unit&&q.unit!=='€'?' '+q.unit:'')))}
 const mockDuration=70*60*1000
 const mockAddress=s=>'answers/'+paperID(s).replaceAll(' ','')
 function mock(){
