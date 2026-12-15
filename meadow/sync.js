@@ -1,4 +1,4 @@
-// Only completed attempts are synced. Device-local drafts and working notes stay here.
+// Scores and topic levels use separate encrypted backups. Drafts and working notes stay here.
 const url='https://xjmsrfkrqxocnrtogqip.supabase.co/functions/v1/maths-meadow-progress'
 const semester=new URLSearchParams(globalThis.location?.search||'').get('exam')==='2'
 const parts=semester?(await import('./semester.js?v=9')).counts:[6,7,4,4,5,7,3,6,5,3,6,7,1,2,1,2]
@@ -19,10 +19,11 @@ export function deviceCode(make=false){
   return code
  }catch{return null}
 }
-async function identity(code){
+async function identity(code,levels=false){
  if(!code||!/^[A-Za-z0-9_-]{43}$/.test(code)||b64(un64(code))!==code)throw new Error('code')
  const key=await crypto.subtle.importKey('raw',un64(code),'AES-GCM',false,['encrypt','decrypt'])
- const hash=await crypto.subtle.digest('SHA-256',encoder.encode((semester?'meadow:semester:v1:':'meadow:profile:v1:')+code))
+ const prefix=(semester?'meadow:semester:v1:':'meadow:profile:v1:')+(levels?'levels:':'')
+ const hash=await crypto.subtle.digest('SHA-256',encoder.encode(prefix+code))
  const auth=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
  return {key,auth}
 }
@@ -64,13 +65,13 @@ export async function sync(rows,linkCode=null){
  const {key,auth}=await identity(code)
  for(let i=0;i<3;i++){
   const {revision,ciphertext}=await request(auth,{action:'read'})
-  if(!revision&&linkCode)throw Error('empty')
-  let prior='[]'
-  if(revision){
-    const bytes=un64(ciphertext)
-    const payload=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
-    prior=new TextDecoder().decode(payload)
+  // A parent can set a level before the first completed practice.
+  if(!revision&&linkCode){
+   const levels=await identity(code,true)
+   const backup=await request(levels.auth,{action:'read'})
+   if(!backup?.revision||!Object.keys(JSON.parse(await unpack(levels.key,backup.ciphertext))).length)throw Error('empty')
   }
+  const prior=revision?await unpack(key,ciphertext):'[]'
   const remote=JSON.parse(prior)
   if(!Array.isArray(remote)||remote.length>60||!remote.every(v=>v&&Number.isSafeInteger(v.finished)&&Number.isInteger(v.seed)&&['test','practice'].includes(v.mode)))throw Error('data')
   for(const r of remote){
@@ -92,4 +93,46 @@ export async function sync(rows,linkCode=null){
   return merged
  }
  throw Error('retry')
+}
+
+async function unpack(key,ciphertext){
+ const bytes=un64(ciphertext)
+ const payload=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
+ return new TextDecoder().decode(payload)
+}
+// Revision checks allow independent edits to different topics on linked devices.
+export async function syncLevels(code,combine){
+ const {key,auth}=await identity(code,true)
+ for(let i=0;i<3;i++){
+  const {revision,ciphertext}=await request(auth,{action:'read'})
+  const prior=revision?await unpack(key,ciphertext):'{}'
+  const merged=await combine(JSON.parse(prior))
+  if(deviceCode()!==code)return
+  const text=JSON.stringify(merged)
+  if(prior===text)return merged
+  if(await request(auth,{action:'save',revision,ciphertext:await packet(key,text)}))return merged
+ }
+ throw Error('retry')
+}
+
+// This public commitment is to a random 256-bit receipt, independent of the PIN.
+// Only the encrypted service holds the receipt. Each unlock needs a server read.
+const receiptHash='vU5r0h_gvCOfwMTfLBYXo1ykeGX1k2AqU7RfHgYMxaw'
+const tokenHash=async text=>b64(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(text))))
+async function parentIdentity(pin){
+ const material=await crypto.subtle.importKey('raw',encoder.encode(pin),'PBKDF2',false,['deriveBits'])
+ const bytes=new Uint8Array(await crypto.subtle.deriveBits({
+  name:'PBKDF2',salt:encoder.encode('meadow:guard:v1:'+receiptHash),iterations:700000,hash:'SHA-256'
+ },material,512))
+ const key=await crypto.subtle.importKey('raw',bytes.slice(0,32),'AES-GCM',false,['decrypt','encrypt'])
+ const auth=Array.from(bytes.slice(32),v=>v.toString(16).padStart(2,'0')).join('')
+ return {auth,key}
+}
+export async function verifyParent(pin){
+ if(!/^[0-9]{4}$/.test(pin))return false
+ const {auth,key}=await parentIdentity(pin)
+ const result=await request(auth,{action:'read'})
+ if(!result||!('revision' in result))throw Error('service')
+ if(!result.revision)return false
+ return (await tokenHash(await unpack(key,result.ciphertext)))===receiptHash
 }

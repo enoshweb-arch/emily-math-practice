@@ -1,6 +1,7 @@
+import {parentLevels} from './levels.js?v=10'
 import {guide,fairShare} from './explain.js?v=9'
 import {stages,stageIndex,part,total,percentage,setFlag,markError,partLabel} from './paper.js?v=8'
-import {sync,mergeResults,deviceCode} from './sync.js?v=9'
+import {sync,mergeResults,deviceCode} from './sync.js?v=10'
 import {esc,math,fields} from './maths.js?v=8'
 import {icon} from './art.js?v=4'
 const semester=new URLSearchParams(location.search).get('exam')==='2'
@@ -61,13 +62,14 @@ const progress=(n,d)=>'<div class="track"><div style="width:'+100*n/d+'%"></div>
 function page(name,active='home'){
  clearInterval(tick)
  currentPaper=null
+ levels.close()
  if(modal.open)modal.close()
  document.title=(name?name+' | ':'')+examName+' | Maths Meadow'
  $('nav').innerHTML=[['home','Lessons','book'],['mock','Mock test','test'],['answers','Answers','sheet'],['progress','My progress','chart']].map(([h,t,i])=>'<a href="#'+h+'" '+(active===h?'aria-current="page"':'')+'>'+icon(i)+t+'</a>').join('')
  window.scrollTo(0,0)
 }
 const subnav=(right='')=>'<div class="subnav"><a href="#home">'+icon('grid',17)+' All lessons</a>'+right+'</div>'
-// Suggested starting points by lesson. Only a completed topic set can raise a stage.
+// A parent assessment takes priority until Automatic is selected again.
 const skillStages=['Start here','Building skills','Going strong','Excellent']
 // A shared plan lives in the URL fragment until it is saved in this browser.
 // It carries two bits per topic, with no names or marks and no server upload.
@@ -78,7 +80,8 @@ function openPlan(){
  save()
  history.replaceState(null,'','#'+match[1].toLowerCase())
 }
-function skillStage(id,score){
+function automaticLevel(id){
+ const score=best(id)
  const earned=score>=90?4:score>=70?3:score>0?2:1
  // The extra topic uses the two previously unused bits, so earlier plan links still work.
  const slot=semester?(id===26?25:25-id):original.length-id
@@ -90,6 +93,14 @@ function skillLabel(level){
  return '<span class="skill skill-'+level+'"><span class="skill-bars" aria-hidden="true">'+bars+'</span>'+skillStages[level-1]+'</span>'
 }
 const focusFilter='My focus'
+const levels=parentLevels({semester,original,automaticLevel,skillLabel,skillStages,toast,
+ refresh(id){
+  if(!$('.cards'))return
+  const keep=id||document.activeElement?.dataset?.parent
+  cards()
+  if(keep)($('[data-parent="'+keep+'"]')||$('.filters [aria-pressed=true]'))?.focus({preventScroll:true})
+ }
+})
 function home(){
  page('')
  let next=original.find(t=>t.id>=state.last&&best(t.id)<0)||original.find(t=>best(t.id)<0)||original[0]
@@ -108,16 +119,16 @@ function matchesTopic(t,level){
 function cards(){
  const topics=original.map(t=>{
    const score=best(t.id)
-   return {t,level:skillStage(t.id,score),practised:score>=0}
+   return {t,level:levels.get(t.id)||automaticLevel(t.id),practised:score>=0}
  }).filter(({t,level})=>matchesTopic(t,level))
  const focus=filter===focusFilter
  if(focus)topics.sort((a,b)=>a.level-b.level)
  $('.focus-note').textContent=!focus?'':topics.length?
-  'Pick one topic to try today. Your best practice or worksheet result can move it up to Going strong or Excellent.':
+  'Pick one topic to try today. These are the topics marked Start here or Building skills.':
   'Every topic is at Going strong or Excellent! Choose All topics to revisit a favourite.'
  $('.cards').innerHTML=topics.map(({t,level,practised})=>{
    const check=practised?'<span class="practised" role="img" aria-label="Practice complete" title="Practice complete">'+icon('check',15)+'</span>':''
-   return '<a class="card '+colour(t.id)+'" href="#learn/'+t.id+'"><div class="card-body"><div class="badge">'+(semester?'Exercise ':'Question ')+String(t.id).padStart(2,'0')+check+'</div><h3>'+t.title+'</h3>'+skillLabel(level)+'</div>'+drawing(t.id)+'</a>'
+   return '<div class="topicBox"><a class="card '+colour(t.id)+'" href="#learn/'+t.id+'"><div class="card-body"><div class="badge">'+(semester?'Exercise ':'Question ')+String(t.id).padStart(2,'0')+check+'</div><h3>'+t.title+'</h3>'+skillLabel(level)+'</div>'+drawing(t.id)+'</a>'+levels.button(t)+'</div>'
  }).join('')
 }
 function heading(t,sub=''){
@@ -390,31 +401,37 @@ function syncNote(text){
 }
 function cloudBox(){
  if(memoryOnly)return ''
- return '<section class="cloudbox"><div class="between"><h3>'+icon('lock')+' Private backup · Exam '+(semester?'2':'1')+'</h3>'+btn('Sync now','sync','text','reload')+'</div><p aria-live="polite" data-sync-state>'+esc(syncStatus)+'</p><details><summary>Connect another device</summary><p>Use the same private code on both devices to combine their results. Anyone with the code can view your scores and answers. Keep it private.</p><div class="actions">'+btn('Show my code','reveal','secondary compact')+btn('Enter a code','connect','secondary compact')+'</div></details></section>'
+ return '<section class="cloudbox"><div class="between"><h3>'+icon('lock')+' Private backup · Exam '+(semester?'2':'1')+'</h3>'+btn('Sync now','sync','text','reload')+'</div><p aria-live="polite" data-sync-state>'+esc(syncStatus)+'</p><details><summary>Connect another device</summary><p>Use the same private code on both devices to combine scores and topic levels for this exam. Anyone with the code can view your scores and answers. Keep it private.</p><div class="actions">'+btn('Show my code','reveal','secondary compact')+btn('Enter a code','connect','secondary compact')+'</div></details></section>'
 }
 async function syncHistory(linkCode=null){
  if(memoryOnly)return
  if(syncBusy){if(linkCode)toast('Wait for the current backup to finish.');else syncPending=true;return}
  syncBusy=true
- syncNote('Checking for new scores…')
+ syncNote('Checking scores and topic levels…')
  try{
   const rows=await sync(state.history.slice(),linkCode)
   if(!rows){syncNote('Finish a set to back up your scores.');return}
   const next=mergeResults(state.history,rows)
   const changed=next.map(r=>r.finished).join()!==state.history.map(r=>r.finished).join()
   state.history=next
-  save()
-  syncNote('Scores and answers synced with encrypted backup.')
+  if(changed||linkCode)save()
+  const current=await levels.store.sync()
+  syncNote(current?'Scores and topic levels synced with encrypted backup.':'Scores synced. Topic levels will sync when the connection is back.')
   if(changed||linkCode){
    if(location.hash==='#progress')myProgress()
-   if(!location.hash||location.hash==='#home')home()
+   if($('.cards')){
+    if($('.parentDialog[open]')){
+     cards()
+     $('.completion').innerHTML=progress(done(),original.length)+'<span>'+done()+' of '+original.length+' complete</span>'
+    }else home()
+   }
   }
-  if(linkCode)toast('Device connected. Your scores are up to date.')
+  if(linkCode)toast(current?'Device connected. Scores and levels are up to date.':'Device connected. Topic levels will sync later.')
  }catch(e){
    if(linkCode&&['code','empty'].includes(e.message)){
     syncNote('No backup found with that code. Check the first device and try again.')
    }else{
-    syncNote('Backup unavailable. Your results are still on this device. Try Sync now when you’re online.')
+    syncNote('Backup unavailable. Scores and levels stay on this device. Try Sync now when you’re online.')
    }
  }finally{
   syncBusy=false
@@ -424,7 +441,7 @@ async function syncHistory(linkCode=null){
 function connectBox(show){
  let code=show?deviceCode():null
  if(show&&!code){toast('Finish your first practice set before connecting another device.');return}
- modal.innerHTML='<h2 id="dialogTitle">'+(show?'Your private code':'Connect this device')+'</h2><p>'+(show?'On the other device, open My progress, then Enter a code. Share this only with a parent or guardian.':'Enter the private code from the first device. The two score histories will be combined, keeping the most recent 60 results.')+'</p><div class="inputbox"><input aria-label="Private code" id="backupKey" spellcheck="false" autocomplete="off" autocapitalize="none" maxlength="50" '+(show?'readonly':'')+'></div><div class="actions">'+btn('Close','close','secondary')+btn(show?'Copy code':'Connect',show?'copykey':'linkkey')+'</div>'
+ modal.innerHTML='<h2 id="dialogTitle">'+(show?'Your private code':'Connect this device')+'</h2><p>'+(show?'On the other device, open My progress, then Enter a code. Share this only with a parent or guardian.':'Enter the private code from the first device. The two score histories will be combined, keeping the most recent 60 results and the latest parent choice for each topic.')+'</p><div class="inputbox"><input aria-label="Private code" id="backupKey" spellcheck="false" autocomplete="off" autocapitalize="none" maxlength="50" '+(show?'readonly':'')+'></div><div class="actions">'+btn('Close','close','secondary')+btn(show?'Copy code':'Connect',show?'copykey':'linkkey')+'</div>'
  const input=$('#backupKey')
  if(code)input.value=code
  modal.showModal()
@@ -435,7 +452,7 @@ function connectBox(show){
 function myProgress(){
  page('My progress','progress')
  const mocks=state.history.filter(s=>s.mode==='test'),mastered=original.filter(t=>best(t.id)===100).length
- root.innerHTML='<div class="reading narrow">'+subnav()+'<h1>My progress</h1><p>'+(memoryOnly?'Only available for this session.':'Completed scores and answers are encrypted before backup. Notes and unfinished work stay on this device.')+'</p>'+
+ root.innerHTML='<div class="reading narrow">'+subnav()+'<h1>My progress</h1><p>'+(memoryOnly?'Only available for this session.':'Scores, answers and parent levels are encrypted before backup. Notes and unfinished work stay on this device.')+'</p>'+
  '<div class="stats"><div><b>'+done()+'/'+original.length+'</b>Practised</div><div><b>'+mastered+'/'+original.length+'</b>Full marks</div><div><b>'+(mocks.length?Math.max(...mocks.map(s=>s.pct))+'%':'N/A')+'</b>Best mock test</div></div>'+
  (state.practice||state.test||state.mockPaper?'<div class="actions resume">'+(state.practice?go('Resume practice','practice','primary','pencil'):'')+(state.mockPaper?go('Resume mock test','mock','secondary','test'):'')+(state.test?go('Resume earlier on-screen test','test','secondary','test'):'')+'</div>':'')+
  (Object.values(state.sheets).length?'<h2>Open worksheets</h2><section class="panel history">'+Object.values(state.sheets).map(s=>'<a href="#sheet/'+s.topic+'">'+original[s.topic-1].title+'<b>Sheet '+paperID(s)+'</b></a>').join('')+'</section>':'')+
@@ -675,7 +692,7 @@ function answerLookup(code=''){
  const show=()=>{
   const compact=input.value.toUpperCase().replace(/[\s\u200e\u200f]/g,'').replace(/[‐‑–−]/g,'-')
   if(/^\d{4}-?\d{4}(-?\d{1,2})?$/.test(compact)&&compact.startsWith('0')!==semester){
-   location.assign('?v=9'+(semester?'':'&exam=2')+'#answers/'+compact)
+   location.assign('?v=10'+(semester?'':'&exam=2')+'#answers/'+compact)
    return
   }
   const {sheet,page:chosen,error:message}=lookupCode(input.value,[...Object.values(state.earlierSheets),...state.history])
@@ -783,6 +800,8 @@ document.addEventListener('click',e=>{
   input.setRangeText(symbol.dataset.symbol==='space'?' ':symbol.dataset.symbol,input.selectionStart,input.selectionEnd,'end')
   input.focus();input.dispatchEvent(new Event('input',{bubbles:true}));return
  }
+ const lock=e.target.closest('[data-parent]')
+ if(lock){levels.open(+lock.dataset.parent);return}
  const control=e.target.closest('[data-do]')
  if(!control)return
  const [action,arg]=control.dataset.do.split(':'),num=Number(arg)
@@ -849,7 +868,7 @@ document.addEventListener('click',e=>{
 modal.addEventListener('close',()=>{modal.innerHTML='';proceed=null})
 window.addEventListener('online',()=>syncHistory())
 window.addEventListener('hashchange',router)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){expired();if($('.paperClock'))renderClock()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){expired();if($('.paperClock'))renderClock();if($('.cards')&&deviceCode()&&!syncBusy)levels.store.sync()}})
 setInterval(()=>{if(state.test?.deadline)expired()},1500)
 router()
 if(location.hash!=='#progress'&&(state.history.length||deviceCode()))syncHistory()
